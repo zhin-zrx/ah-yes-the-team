@@ -1,0 +1,48 @@
+/* 情绪陪伴小程序 · 全局主题变量（暖色调）
+ * 用法：在 main.ts 引入本文件，组件内用 var(--color-primary) 等。
+ * 所有人引用同一套，禁止在组件里写死颜色/圆角/阴影。
+ * 注：色值为暂定暖橘/蜜桃方案，待原型真实色值发来后校准。
+ */
+:root {
+  /* 主色 - 暖橘 / 蜜桃 */
+  --color-primary: #FF9A76;
+  --color-primary-dark: #F47B54;
+  --color-primary-light: #FFD8C2;
+
+  /* 背景 */
+  --color-bg: #FFF7F2;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-soft: #FFEDE3;
+
+  /* 文字 */
+  --color-text: #4A3F3A;
+  --color-text-secondary: #8C7B73;
+  --color-text-inverse: #FFFFFF;
+
+  /* 状态 / 强调 */
+  --color-accent: #FFC75F;
+  --color-success: #7FB77E;
+  --color-danger: #E98074;
+
+  /* 圆角 */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* 阴影（柔和） */
+  --shadow-soft: 0 4px 16px rgba(255, 154, 118, 0.18);
+  --shadow-card: 0 8px 24px rgba(74, 63, 58, 0.08);
+
+  /* 间距梯度 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 字体 */
+  --font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}
