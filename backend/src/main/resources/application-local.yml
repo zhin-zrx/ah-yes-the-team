@@ -1,0 +1,15 @@
+# 本地开发：内嵌 H2，启动时自动建表，不依赖本机安装 MySQL
+spring:
+  datasource:
+    url: jdbc:h2:mem:right3;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-h2.sql
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
