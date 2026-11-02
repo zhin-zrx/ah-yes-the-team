@@ -9,6 +9,8 @@ Right3 情绪陪伴小程序后端服务（Spring Boot 3 + JDK 21 + Maven）。
 
 ## 本地运行
 
+默认使用 `local` profile：内嵌 H2 内存库，启动时自动执行 `src/main/resources/db/schema-h2.sql` 建表，不需要本机安装 MySQL；应用重启后数据清空。
+
 ```bash
 cd backend
 mvn spring-boot:run
@@ -33,6 +35,28 @@ curl http://localhost:8080/api/health
   }
 }
 ```
+
+本地 H2 控制台：<http://localhost:8080/h2-console>，JDBC URL 填 `jdbc:h2:mem:right3`，用户名 `sa`，密码留空。
+
+## 连接 MySQL
+
+1. 在 MySQL 8 中创建数据库（如 `right3`，字符集 `utf8mb4`）。
+2. 执行建表脚本 `backend/sql/schema-mysql.sql`。
+3. 用 `mysql` profile 启动，连接信息通过环境变量传入：
+
+```bash
+DB_HOST=localhost DB_PORT=3306 DB_NAME=right3 DB_USERNAME=root DB_PASSWORD=your-password \
+  mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+```
+
+MySQL 表结构不自动初始化，需要先手动执行上面的建表脚本。
+
+## 数据访问
+
+- `entity/User` 对应 `t_user` 表；表名不用 `user`，因为它是 SQL 保留字。
+- `mapper/UserMapper` 继承 MyBatis-Plus 的 `BaseMapper<User>`，单表增删改查无需手写 SQL；启动类上的 `@MapperScan("com.right3.mapper")` 负责扫描。
+- 字段使用下划线命名（如 `password_hash`），由 MyBatis-Plus 自动映射到驼峰属性（`passwordHash`）。
+- 密码字段只存 BCrypt 哈希，后续注册/登录接口不会返回 `passwordHash`。
 
 ## 统一响应格式
 
@@ -81,7 +105,7 @@ throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
 mvn test
 ```
 
-覆盖统一响应结构和上面列出的异常分支。
+覆盖统一响应结构、上面列出的异常分支，以及基于 H2 的 `UserMapper` 增删改查与用户名唯一约束。
 
 ## 打包
 
@@ -94,6 +118,7 @@ java -jar target/right3-backend-0.0.1-SNAPSHOT.jar
 
 ```
 backend
+├── sql/schema-mysql.sql              MySQL 建表脚本
 └── src
     ├── main
     │   ├── java/com/right3
@@ -103,7 +128,15 @@ backend
     │   │   │   ├── ResultCode.java
     │   │   │   └── BusinessException.java
     │   │   ├── controller/HealthController.java
-    │   │   └── exception/GlobalExceptionHandler.java
-    │   └── resources/application.yml
-    └── test/java/com/right3/exception/GlobalExceptionHandlerTest.java
+    │   │   ├── entity/User.java
+    │   │   ├── exception/GlobalExceptionHandler.java
+    │   │   └── mapper/UserMapper.java
+    │   └── resources
+    │       ├── application.yml
+    │       ├── application-local.yml  H2 本地配置
+    │       ├── application-mysql.yml  MySQL 配置
+    │       └── db/schema-h2.sql       H2 建表脚本
+    └── test/java/com/right3
+        ├── exception/GlobalExceptionHandlerTest.java
+        └── mapper/UserMapperTest.java
 ```

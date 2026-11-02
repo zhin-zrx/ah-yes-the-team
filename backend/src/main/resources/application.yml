@@ -4,3 +4,11 @@ server:
 spring:
   application:
     name: right3-backend
+  # 没显式指定 profile 时用 local（内嵌 H2），连 MySQL 时用 --spring.profiles.active=mysql
+  profiles:
+    default: local
+
+mybatis-plus:
+  configuration:
+    # 数据库 snake_case 字段自动映射到 Java 的 camelCase
+    map-underscore-to-camel-case: true
