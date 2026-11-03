@@ -56,7 +56,7 @@ MySQL 表结构不自动初始化，需要先手动执行上面的建表脚本�
 - `entity/User` 对应 `t_user` 表；表名不用 `user`，因为它是 SQL 保留字。
 - `mapper/UserMapper` 继承 MyBatis-Plus 的 `BaseMapper<User>`，单表增删改查无需手写 SQL；启动类上的 `@MapperScan("com.right3.mapper")` 负责扫描。
 - 字段使用下划线命名（如 `password_hash`），由 MyBatis-Plus 自动映射到驼峰属性（`passwordHash`）。
-- 密码字段只存 BCrypt 哈希，后续注册/登录接口不会返回 `passwordHash`。
+- 密码字段只存 BCrypt 哈希：注册时由 `PasswordConfig` 里的 `BCryptPasswordEncoder` 加密，接口统一返回 `UserVO`，不会带出 `passwordHash`。
 
 ## 统一响应格式
 
@@ -70,6 +70,7 @@ MySQL 表结构不自动初始化，需要先手动执行上面的建表脚本�
 | 403 | 没有权限执行该操作 |
 | 404 | 请求的资源不存在 |
 | 405 | 请求方法不支持 |
+| 409 | 资源已存在（如用户名重复） |
 | 500 | 服务器内部错误 |
 
 控制器直接返回 `Result<T>`：
@@ -85,6 +86,48 @@ return Result.fail(ResultCode.NOT_FOUND);     // 失败，用枚举文案
 throw new BusinessException("手机号已注册");
 throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
 ```
+
+## 用户注册
+
+`POST /api/auth/register`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `username` | string | 是 | 3-20 位，字母开头，只能包含字母、数字和下划线 |
+| `password` | string | 是 | 8-32 个字符，服务端只存 BCrypt 哈希 |
+| `nickname` | string | 否 | 最长 20 个字符，不传时默认等于用户名 |
+
+请求示例：
+
+```json
+{"username": "alice", "password": "secret123", "nickname": "爱丽丝"}
+```
+
+成功响应（200）：
+
+```json
+{
+  "code": 200,
+  "message": "操作成功",
+  "data": {
+    "id": 1,
+    "username": "alice",
+    "nickname": "爱丽丝",
+    "avatarUrl": null,
+    "status": 1,
+    "createdAt": "2026-11-03T21:07:41.359603"
+  }
+}
+```
+
+返回数据里没有密码字段；数据库 `password_hash` 列存的是 BCrypt 哈希，不保存明文。
+
+失败场景：
+
+| 场景 | HTTP / code | message |
+| --- | --- | --- |
+| 用户名或密码不合法 | 400 | 具体字段提示，如「密码长度需为 8-32 个字符」 |
+| 用户名已存在（含并发注册） | 409 | 用户名已被注册 |
 
 ## 全局异常处理
 
@@ -105,7 +148,7 @@ throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
 mvn test
 ```
 
-覆盖统一响应结构、上面列出的异常分支，以及基于 H2 的 `UserMapper` 增删改查与用户名唯一约束。
+覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库。
 
 ## 打包
 
@@ -127,16 +170,23 @@ backend
     │   │   │   ├── Result.java
     │   │   │   ├── ResultCode.java
     │   │   │   └── BusinessException.java
-    │   │   ├── controller/HealthController.java
+    │   │   ├── config/PasswordConfig.java   BCrypt 密码加密 Bean
+    │   │   ├── controller/
+    │   │   │   ├── AuthController.java      注册 / 登录接口
+    │   │   │   └── HealthController.java
+    │   │   ├── dto/RegisterRequest.java     注册请求体与校验规则
     │   │   ├── entity/User.java
     │   │   ├── exception/GlobalExceptionHandler.java
-    │   │   └── mapper/UserMapper.java
+    │   │   ├── mapper/UserMapper.java
+    │   │   ├── service/UserService.java     注册业务逻辑
+    │   │   └── vo/UserVO.java               返回给前端的用户信息（不含密码）
     │   └── resources
     │       ├── application.yml
     │       ├── application-local.yml  H2 本地配置
     │       ├── application-mysql.yml  MySQL 配置
     │       └── db/schema-h2.sql       H2 建表脚本
     └── test/java/com/right3
+        ├── controller/AuthControllerTest.java
         ├── exception/GlobalExceptionHandlerTest.java
         └── mapper/UserMapperTest.java
 ```

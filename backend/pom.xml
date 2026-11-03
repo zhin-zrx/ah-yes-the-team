@@ -36,6 +36,11 @@
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
             <version>${mybatis-plus.version}</version>
         </dependency>
+        <!-- 只用密码哈希工具（BCrypt），不引入完整的 Spring Security 过滤链 -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
 
         <!-- 本地开发使用内嵌 H2，启动即可用，不依赖本机安装 MySQL -->
         <dependency>

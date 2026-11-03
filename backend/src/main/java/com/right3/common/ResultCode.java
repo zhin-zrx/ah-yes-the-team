@@ -11,6 +11,7 @@ public enum ResultCode {
     UNAUTHORIZED(401, "未登录或登录已过期"),
     FORBIDDEN(403, "没有权限执行该操作"),
     NOT_FOUND(404, "请求的资源不存在"),
+    CONFLICT(409, "资源已存在"),
     METHOD_NOT_ALLOWED(405, "请求方法不支持"),
     INTERNAL_ERROR(500, "服务器开小差了，请稍后再试");
 
