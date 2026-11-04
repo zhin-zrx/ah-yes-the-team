@@ -66,7 +66,7 @@ MySQL 表结构不自动初始化，需要先手动执行上面的建表脚本�
 | --- | --- |
 | 200 | 成功 |
 | 400 | 请求参数有误 |
-| 401 | 未登录或登录已过期（Token 鉴权阶段启用） |
+| 401 | 未登录、登录失败或 Token 已过期 |
 | 403 | 没有权限执行该操作 |
 | 404 | 请求的资源不存在 |
 | 405 | 请求方法不支持 |
@@ -129,6 +129,59 @@ throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
 | 用户名或密码不合法 | 400 | 具体字段提示，如「密码长度需为 8-32 个字符」 |
 | 用户名已存在（含并发注册） | 409 | 用户名已被注册 |
 
+## 用户登录与 JWT
+
+`POST /api/auth/login`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `username` | string | 是 | 登录账号 |
+| `password` | string | 是 | 明文密码，服务端用 BCrypt 校验，不落库 |
+
+请求示例：
+
+```json
+{"username": "alice", "password": "secret123"}
+```
+
+成功响应（200）：
+
+```json
+{
+  "code": 200,
+  "message": "操作成功",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiJ9...",
+    "tokenType": "Bearer",
+    "expiresIn": 7200,
+    "user": {
+      "id": 1,
+      "username": "alice",
+      "nickname": "爱丽丝",
+      "avatarUrl": null,
+      "status": 1,
+      "createdAt": "2026-11-03T21:07:41.359603"
+    }
+  }
+}
+```
+
+- Token 用 HS256 签发，`sub` 是用户 id，另带 `username` 声明便于排查；前端后续请求放在 `Authorization: Bearer <token>` 请求头里（拦截器在下一步接入）。
+- 账号不存在和密码错误都返回同样的 401「用户名或密码错误」，避免被用来枚举账号；登录也不复用注册的用户名格式校验，格式不对同样是 401 而不是 400。
+- 凭据正确但账号被禁用时返回 403。
+- 登录成功后不更新数据库，也不返回 `passwordHash`。
+
+JWT 配置在 `application.yml`，生产环境用环境变量覆盖密钥：
+
+```yaml
+right3:
+  jwt:
+    secret: ${RIGHT3_JWT_SECRET:right3-dev-only-secret-change-me-please-2026}
+    expire: 2h
+```
+
+`secret` 至少要 32 字节，否则启动时 `Keys.hmacShaKeyFor` 会直接抛 `WeakKeyException`，避免带着弱密钥上线。
+
 ## 全局异常处理
 
 `GlobalExceptionHandler` 统一收敛以下异常，前端不会看到 Whitelabel 页面或堆栈：
@@ -148,7 +201,7 @@ throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
 mvn test
 ```
 
-覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库。
+覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验。
 
 ## 打包
 
@@ -170,16 +223,24 @@ backend
     │   │   │   ├── Result.java
     │   │   │   ├── ResultCode.java
     │   │   │   └── BusinessException.java
-    │   │   ├── config/PasswordConfig.java   BCrypt 密码加密 Bean
+    │   │   ├── config/
+    │   │   │   ├── PasswordConfig.java      BCrypt 密码加密 Bean
+    │   │   │   ├── JwtConfig.java           启用 JWT 配置绑定
+    │   │   │   └── JwtProperties.java       密钥与有效期
     │   │   ├── controller/
     │   │   │   ├── AuthController.java      注册 / 登录接口
     │   │   │   └── HealthController.java
-    │   │   ├── dto/RegisterRequest.java     注册请求体与校验规则
+    │   │   ├── dto/
+    │   │   │   ├── RegisterRequest.java     注册请求体与校验规则
+    │   │   │   └── LoginRequest.java        登录请求体
     │   │   ├── entity/User.java
     │   │   ├── exception/GlobalExceptionHandler.java
     │   │   ├── mapper/UserMapper.java
-    │   │   ├── service/UserService.java     注册业务逻辑
-    │   │   └── vo/UserVO.java               返回给前端的用户信息（不含密码）
+    │   │   ├── security/JwtService.java     JWT 签发与解析
+    │   │   ├── service/UserService.java     注册 / 登录业务逻辑
+    │   │   └── vo/
+    │   │       ├── UserVO.java              返回给前端的用户信息（不含密码）
+    │   │       └── LoginVO.java             登录返回的 token 与用户信息
     │   └── resources
     │       ├── application.yml
     │       ├── application-local.yml  H2 本地配置

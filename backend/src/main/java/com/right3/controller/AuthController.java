@@ -1,8 +1,10 @@
 package com.right3.controller;
 
 import com.right3.common.Result;
+import com.right3.dto.LoginRequest;
 import com.right3.dto.RegisterRequest;
 import com.right3.service.UserService;
+import com.right3.vo.LoginVO;
 import com.right3.vo.UserVO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,5 +29,11 @@ public class AuthController {
     @PostMapping("/register")
     public Result<UserVO> register(@Valid @RequestBody RegisterRequest request) {
         return Result.ok(userService.register(request));
+    }
+
+    /** 用户登录，成功后返回 JWT 与当前用户信息 */
+    @PostMapping("/login")
+    public Result<LoginVO> login(@Valid @RequestBody LoginRequest request) {
+        return Result.ok(userService.login(request));
     }
 }
