@@ -3,17 +3,20 @@ package com.right3.controller;
 import com.right3.common.Result;
 import com.right3.dto.LoginRequest;
 import com.right3.dto.RegisterRequest;
+import com.right3.security.AuthInterceptor;
 import com.right3.service.UserService;
 import com.right3.vo.LoginVO;
 import com.right3.vo.UserVO;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 认证相关接口：注册、登录。
+ * 认证相关接口：注册、登录、获取当前用户。
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -35,5 +38,14 @@ public class AuthController {
     @PostMapping("/login")
     public Result<LoginVO> login(@Valid @RequestBody LoginRequest request) {
         return Result.ok(userService.login(request));
+    }
+
+    /**
+     * 获取当前登录用户。
+     * <p>用户 id 由 {@link AuthInterceptor} 校验 token 后写入 request attribute。
+     */
+    @GetMapping("/me")
+    public Result<UserVO> me(@RequestAttribute(AuthInterceptor.CURRENT_USER_ID) Long userId) {
+        return Result.ok(userService.currentUser(userId));
     }
 }

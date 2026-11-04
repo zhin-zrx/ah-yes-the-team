@@ -166,7 +166,7 @@ throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
 }
 ```
 
-- Token 用 HS256 签发，`sub` 是用户 id，另带 `username` 声明便于排查；前端后续请求放在 `Authorization: Bearer <token>` 请求头里（拦截器在下一步接入）。
+- Token 用 HS256 签发，`sub` 是用户 id，另带 `username` 声明便于排查；前端后续请求放在 `Authorization: Bearer <token>` 请求头里，由下文「Token 鉴权」的拦截器校验。
 - 账号不存在和密码错误都返回同样的 401「用户名或密码错误」，避免被用来枚举账号；登录也不复用注册的用户名格式校验，格式不对同样是 401 而不是 400。
 - 凭据正确但账号被禁用时返回 403。
 - 登录成功后不更新数据库，也不返回 `passwordHash`。
@@ -181,6 +181,47 @@ right3:
 ```
 
 `secret` 至少要 32 字节，否则启动时 `Keys.hmacShaKeyFor` 会直接抛 `WeakKeyException`，避免带着弱密钥上线。
+
+## Token 鉴权
+
+除 `POST /api/auth/register`、`POST /api/auth/login` 和 `GET /api/health` 外，所有 `/api/**` 接口都要求请求头带 Token：
+
+```bash
+curl -H "Authorization: Bearer <token>" http://localhost:8080/api/auth/me
+```
+
+`AuthInterceptor` 在 `WebConfig` 里注册，处理流程：
+
+1. 取 `Authorization` 头，要求 `Bearer ` 前缀（大小写不敏感）；
+2. 用 `JwtService.parse` 校验签名与有效期；
+3. 把用户 id、用户名写入 request attribute，Controller 用 `@RequestAttribute` 取用。
+
+没带 Token、格式不对、签名错误、已过期一律返回 401「未登录或登录已过期」，不区分具体原因；token 有效但用户已删除返回 401，账号被禁用返回 403。
+
+### 获取当前用户
+
+`GET /api/auth/me`
+
+请求头：`Authorization: Bearer <token>`
+
+成功响应（200）与注册接口的 `data` 结构一致，不包含密码字段：
+
+```json
+{
+  "code": 200,
+  "message": "操作成功",
+  "data": {
+    "id": 1,
+    "username": "alice",
+    "nickname": "爱丽丝",
+    "avatarUrl": null,
+    "status": 1,
+    "createdAt": "2026-11-03T21:07:41.359603"
+  }
+}
+```
+
+每次请求都会回库确认用户状态，所以 token 签发后被删除或禁用的账号会立即失效。
 
 ## 全局异常处理
 
@@ -201,7 +242,7 @@ right3:
 mvn test
 ```
 
-覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验。
+覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验；鉴权拦截器的有效 token、缺 token、非 Bearer 方案、乱码、过期、他签 token、禁用 / 删除用户和公开路径放行。
 
 ## 打包
 
@@ -226,9 +267,10 @@ backend
     │   │   ├── config/
     │   │   │   ├── PasswordConfig.java      BCrypt 密码加密 Bean
     │   │   │   ├── JwtConfig.java           启用 JWT 配置绑定
-    │   │   │   └── JwtProperties.java       密钥与有效期
+    │   │   │   ├── JwtProperties.java       密钥与有效期
+    │   │   │   └── WebConfig.java           注册鉴权拦截器
     │   │   ├── controller/
-    │   │   │   ├── AuthController.java      注册 / 登录接口
+    │   │   │   ├── AuthController.java      注册 / 登录 / 当前用户接口
     │   │   │   └── HealthController.java
     │   │   ├── dto/
     │   │   │   ├── RegisterRequest.java     注册请求体与校验规则
@@ -236,8 +278,10 @@ backend
     │   │   ├── entity/User.java
     │   │   ├── exception/GlobalExceptionHandler.java
     │   │   ├── mapper/UserMapper.java
-    │   │   ├── security/JwtService.java     JWT 签发与解析
-    │   │   ├── service/UserService.java     注册 / 登录业务逻辑
+    │   │   ├── security/
+    │   │   │   ├── JwtService.java          JWT 签发与解析
+    │   │   │   └── AuthInterceptor.java     Bearer Token 鉴权拦截器
+    │   │   ├── service/UserService.java     注册 / 登录 / 当前用户业务逻辑
     │   │   └── vo/
     │   │       ├── UserVO.java              返回给前端的用户信息（不含密码）
     │   │       └── LoginVO.java             登录返回的 token 与用户信息
@@ -248,6 +292,7 @@ backend
     │       └── db/schema-h2.sql       H2 建表脚本
     └── test/java/com/right3
         ├── controller/AuthControllerTest.java
+        ├── controller/AuthInterceptorTest.java
         ├── exception/GlobalExceptionHandlerTest.java
         └── mapper/UserMapperTest.java
 ```

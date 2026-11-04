@@ -87,4 +87,22 @@ public class UserService {
         String token = jwtService.issue(user);
         return LoginVO.of(token, jwtService.expiresInSeconds(), UserVO.from(user));
     }
+
+    /**
+     * 按 token 里的用户 id 取当前用户。
+     * <p>签发 token 后用户可能被删除或禁用，所以每次请求都要回库确认一次状态。
+     *
+     * @throws BusinessException 用户已被删除（401）、账号被禁用（403）
+     */
+    public UserVO currentUser(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            // token 本身有效但用户已不存在，等价于登录状态失效，让前端重新登录
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "登录状态已失效，请重新登录");
+        }
+        if (user.getStatus() != User.STATUS_ENABLED) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
+        }
+        return UserVO.from(user);
+    }
 }
