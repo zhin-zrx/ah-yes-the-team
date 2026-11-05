@@ -38,6 +38,14 @@ curl http://localhost:8080/api/health
 
 本地 H2 控制台：<http://localhost:8080/h2-console>，JDBC URL 填 `jdbc:h2:mem:right3`，用户名 `sa`，密码留空。
 
+## 接口文档
+
+启动服务后打开 Swagger UI：<http://localhost:8080/swagger-ui.html>，原始 OpenAPI JSON 在 <http://localhost:8080/v3/api-docs>。
+
+- 文档由 springdoc-openapi 根据控制器上的注解生成，新增接口不用手写文档。
+- 注册、登录、健康检查可以直接在页面上调试；其余接口先调用登录接口拿到 `token`，点右上角 **Authorize** 填入 token 本身（不需要加 `Bearer ` 前缀）再调试。
+- 生产环境如果不想公开文档，把 `springdoc.api-docs.enabled` 和 `springdoc.swagger-ui.enabled` 设为 `false` 即可关闭。
+
 ## 连接 MySQL
 
 1. 在 MySQL 8 中创建数据库（如 `right3`，字符集 `utf8mb4`）。
@@ -302,7 +310,7 @@ JWT 是无状态的，已签发的 token 在有效期内仍然可用，修改密
 mvn test
 ```
 
-覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验；鉴权拦截器的有效 token、缺 token、非 Bearer 方案、乱码、过期、他签 token、禁用 / 删除用户和公开路径放行；个人资料接口的完整更新、部分更新、清空头像、用户名不可修改、参数校验、未登录与禁用账号；修改密码的成功换密、旧密码失效、原密码错误、新旧相同和长度校验。
+覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验；鉴权拦截器的有效 token、缺 token、非 Bearer 方案、乱码、过期、他签 token、禁用 / 删除用户和公开路径放行；个人资料接口的完整更新、部分更新、清空头像、用户名不可修改、参数校验、未登录与禁用账号；修改密码的成功换密、旧密码失效、原密码错误、新旧相同和长度校验；OpenAPI JSON 的接口收录、Bearer 鉴权方案和 Swagger UI 可访问性。
 
 ## 打包
 
@@ -328,6 +336,7 @@ backend
     │   │   │   ├── PasswordConfig.java      BCrypt 密码加密 Bean
     │   │   │   ├── JwtConfig.java           启用 JWT 配置绑定
     │   │   │   ├── JwtProperties.java       密钥与有效期
+    │   │   │   ├── OpenApiConfig.java       Swagger 文档与 Bearer 鉴权方案
     │   │   │   └── WebConfig.java           注册鉴权拦截器
     │   │   ├── controller/
     │   │   │   ├── AuthController.java      注册 / 登录 / 当前用户接口
@@ -354,6 +363,7 @@ backend
     │       ├── application-mysql.yml  MySQL 配置
     │       └── db/schema-h2.sql       H2 建表脚本
     └── test/java/com/right3
+        ├── config/OpenApiDocsTest.java          文档接口与鉴权方案
         ├── controller/AuthControllerTest.java
         ├── controller/AuthInterceptorTest.java
         ├── controller/UserControllerTest.java
