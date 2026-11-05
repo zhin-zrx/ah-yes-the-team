@@ -223,6 +223,66 @@ curl -H "Authorization: Bearer <token>" http://localhost:8080/api/auth/me
 
 每次请求都会回库确认用户状态，所以 token 签发后被删除或禁用的账号会立即失效。
 
+## 个人资料
+
+`PUT /api/users/me`
+
+请求头：`Authorization: Bearer <token>`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `nickname` | string | 否 | 最长 20 个字符，不传表示不修改 |
+| `avatarUrl` | string | 否 | 最长 255 个字符，不传表示不修改，传空字符串表示清空 |
+
+请求示例：
+
+```json
+{"nickname": "爱丽丝", "avatarUrl": "https://example.com/avatar.png"}
+```
+
+成功响应（200）返回更新后的完整用户信息，结构与「获取当前用户」一致。只会更新请求里出现的字段；用户名、账号状态等字段不对外开放修改。
+
+失败场景：
+
+| 场景 | HTTP / code | message |
+| --- | --- | --- |
+| 两个字段都没传 | 400 | 没有需要更新的内容 |
+| 昵称为空白 | 400 | 昵称不能为空 |
+| 字段超长 | 400 | 具体字段提示 |
+| 未登录 / token 失效 | 401 | 未登录或登录已过期 |
+| 账号被禁用 | 403 | 账号已被禁用，请联系管理员 |
+
+## 修改密码
+
+`PUT /api/users/me/password`
+
+请求头：`Authorization: Bearer <token>`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `oldPassword` | string | 是 | 当前密码，服务端用 BCrypt 校验 |
+| `newPassword` | string | 是 | 新密码，8-32 个字符，入库前重新做 BCrypt 哈希 |
+
+请求示例：
+
+```json
+{"oldPassword": "secret123", "newPassword": "newSecret456"}
+```
+
+成功响应（200）：`{"code":200,"message":"操作成功","data":null}`。
+
+失败场景：
+
+| 场景 | HTTP / code | message |
+| --- | --- | --- |
+| 原密码错误 | 400 | 原密码不正确 |
+| 新旧密码相同 | 400 | 新密码不能与原密码相同 |
+| 新密码长度不合法 | 400 | 密码长度需为 8-32 个字符 |
+| 未登录 / token 失效 | 401 | 未登录或登录已过期 |
+| 账号被禁用 | 403 | 账号已被禁用，请联系管理员 |
+
+JWT 是无状态的，已签发的 token 在有效期内仍然可用，修改密码不会让旧 token 立即失效；如需强制下线，需要在 JWT 之外增加吊销机制。
+
 ## 全局异常处理
 
 `GlobalExceptionHandler` 统一收敛以下异常，前端不会看到 Whitelabel 页面或堆栈：
@@ -242,7 +302,7 @@ curl -H "Authorization: Bearer <token>" http://localhost:8080/api/auth/me
 mvn test
 ```
 
-覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验；鉴权拦截器的有效 token、缺 token、非 Bearer 方案、乱码、过期、他签 token、禁用 / 删除用户和公开路径放行。
+覆盖统一响应结构、上面列出的异常分支、基于 H2 的 `UserMapper` 增删改查与用户名唯一约束，以及注册接口的成功、重复用户名、参数校验和密码哈希入库；登录接口的成功签发、token 可解析、密码错误 / 用户不存在统一 401、禁用账号 403 和参数校验；鉴权拦截器的有效 token、缺 token、非 Bearer 方案、乱码、过期、他签 token、禁用 / 删除用户和公开路径放行；个人资料接口的完整更新、部分更新、清空头像、用户名不可修改、参数校验、未登录与禁用账号；修改密码的成功换密、旧密码失效、原密码错误、新旧相同和长度校验。
 
 ## 打包
 
@@ -271,17 +331,20 @@ backend
     │   │   │   └── WebConfig.java           注册鉴权拦截器
     │   │   ├── controller/
     │   │   │   ├── AuthController.java      注册 / 登录 / 当前用户接口
+    │   │   │   ├── UserController.java      个人资料与修改密码接口
     │   │   │   └── HealthController.java
     │   │   ├── dto/
     │   │   │   ├── RegisterRequest.java     注册请求体与校验规则
-    │   │   │   └── LoginRequest.java        登录请求体
+    │   │   │   ├── LoginRequest.java        登录请求体
+    │   │   │   ├── UpdateProfileRequest.java 更新资料请求体
+    │   │   │   └── ChangePasswordRequest.java 修改密码请求体
     │   │   ├── entity/User.java
     │   │   ├── exception/GlobalExceptionHandler.java
     │   │   ├── mapper/UserMapper.java
     │   │   ├── security/
     │   │   │   ├── JwtService.java          JWT 签发与解析
     │   │   │   └── AuthInterceptor.java     Bearer Token 鉴权拦截器
-    │   │   ├── service/UserService.java     注册 / 登录 / 当前用户业务逻辑
+    │   │   ├── service/UserService.java     注册 / 登录 / 资料 / 密码业务逻辑
     │   │   └── vo/
     │   │       ├── UserVO.java              返回给前端的用户信息（不含密码）
     │   │       └── LoginVO.java             登录返回的 token 与用户信息
@@ -293,6 +356,7 @@ backend
     └── test/java/com/right3
         ├── controller/AuthControllerTest.java
         ├── controller/AuthInterceptorTest.java
+        ├── controller/UserControllerTest.java
         ├── exception/GlobalExceptionHandlerTest.java
         └── mapper/UserMapperTest.java
 ```
