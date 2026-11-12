@@ -4,11 +4,17 @@ const routes = [
   { path: '/', redirect: '/home' },
   { path: '/login', name: 'Login', component: () => import('../views/Login.vue') },
   { path: '/register', name: 'Register', component: () => import('../views/Register.vue') },
-  { 
-    path: '/home', 
-    name: 'Home', 
+  {
+    path: '/home',
+    name: 'Home',
     component: () => import('../views/Home.vue'),
     meta: { requiresAuth: true } // 标记：需要登录才能访问
+  },
+  {
+    path: '/bottle',
+    name: 'Bottle',
+    component: () => import('../views/Bottle.vue'),
+    meta: { requiresAuth: true } // 音瓶投递页，同样需要登录
   }
 ]
 
