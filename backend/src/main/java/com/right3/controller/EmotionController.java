@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/member3")
-public class Member3Controller {
+public class EmotionController {
 
     // 内存存储数据
     private List<Map<String, Object>> checkInList = new ArrayList<>();
