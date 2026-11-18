@@ -27,6 +27,6 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/auth/register",
                         "/api/auth/login",
                         "/api/health",
-                        "/api/member3/**");
+                        "/api/checkin/**");
     }
 }
