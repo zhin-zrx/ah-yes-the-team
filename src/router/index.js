@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
+  { path: '/', redirect: '/home' },
   {
     path: '/home',
     name: 'Home',
@@ -17,6 +18,12 @@ const routes = [
     path: '/report',
     name: 'Report',
     component: () => import('../views/Report.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/bottle',
+    name: 'Bottle',
+    component: () => import('../views/Bottle.vue'),
     meta: { requiresAuth: true }
   },
   {
