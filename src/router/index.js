@@ -8,15 +8,24 @@ const routes = [
     path: '/home',
     name: 'Home',
     component: () => import('../views/Home.vue'),
-    meta: { requiresAuth: true } // 标记：需要登录
-  },
-  // 新增的打卡路由
-  {
-    path: '/checkin',
-    name: 'Checkin',
-    component: () => import('../views/Checkin.vue')
-  }
-]
+{
+  path: '/checkin',
+  name: 'Checkin',
+  component: () => import('../views/Checkin.vue'),
+  meta: { requiresAuth: true } // 需要登录才能访问
+},
+{
+  path: '/bottle',
+  name: 'Bottle',
+  component: () => import('../views/Bottle.vue'),
+  meta: { requiresAuth: true } // 音瓶投递页，同样需要登录
+},
+{
+  path: '/receive',
+  name: 'Receive',
+  component: () => import('../views/Receive.vue'),
+  meta: { requiresAuth: true } // 音瓶接收页，同样需要登录
+},
 
 const router = createRouter({
   history: createWebHistory(),

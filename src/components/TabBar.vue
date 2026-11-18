@@ -17,9 +17,9 @@
 // 通用底部导航。页面建成后在此 items 里增删即可（取色一律用 var(--...)）。
 const items = [
   { to: '/home', icon: '🏠', label: '首页' },
+  { to: '/bottle',  icon: '💌', label: '音瓶' },
   // 以下路由待成员4/5 的页面合入后取消注释：
   // { to: '/checkin', icon: '📅', label: '打卡' },
-  // { to: '/bottle',  icon: '💌', label: '音瓶' },
   // { to: '/report',  icon: '📈', label: '复盘' },
   // { to: '/me',      icon: '👤', label: '我的' },
 ]
