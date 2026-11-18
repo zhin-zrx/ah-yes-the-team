@@ -20,6 +20,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/bottle',
+    name: 'Bottle',
+    component: () => import('../views/Bottle.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/receive',
     name: 'Receive',
     component: () => import('../views/Receive.vue'),
@@ -34,6 +40,12 @@ const routes = [
     path: '/register',
     name: 'Register',
     component: () => import('../views/Register.vue')
+  },
+  {
+    path: '/review',
+    name: 'Review',
+    component: () => import('../views/Review.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 

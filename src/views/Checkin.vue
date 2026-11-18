@@ -1,134 +1,488 @@
 <template>
   <div class="checkin-page">
-    <h2 class="title">今日情绪打卡</h2>
-    <h3 class="sub-title">选择今天的心情</h3>
-    <div class="mood-wrap">
-      <div
-        v-for="item in moodList"
-        :key="item.value"
-        class="mood-item"
-        :class="{active: mood === item.value}"
-        @click="mood = item.value"
-      >
-        <span>{{ item.emoji }}</span>
-        {{ item.label }}
+    <header class="page-header">
+      <p class="eyebrow">{{ todayLabel }}</p>
+      <h1 class="page-title">今天的心情是？</h1>
+      <p class="page-subtitle">撕一张贴纸，贴进今天的格子</p>
+    </header>
+
+    <!-- 日历拼贴：本周 7 天，打过卡的日子贴着自己的情绪贴纸 -->
+    <section class="calendar-card">
+      <div class="calendar-top">
+        <span class="calendar-month">{{ monthLabel }}</span>
+        <span class="calendar-hint">本周情绪拼贴</span>
       </div>
-    </div>
+      <div class="week-row">
+        <div
+          v-for="(day, index) in weekDays"
+          :key="day.key"
+          class="day-cell"
+          :class="{ 'is-today': day.isToday, 'has-record': day.emotion }"
+        >
+          <span class="week-label">{{ day.weekLabel }}</span>
+          <span class="day-num">{{ day.dayNum }}</span>
+          <span
+            v-if="day.emotion"
+            class="day-sticker"
+            :style="{ transform: `rotate(${index % 2 ? 5 : -5}deg)` }"
+          >{{ day.emotion.emoji }}</span>
+          <span v-else class="day-sticker day-sticker--empty">·</span>
+        </div>
+      </div>
+    </section>
 
-    <div class="textarea-wrap">
-      <h3>记录此刻感受（选填）</h3>
+    <!-- 贴纸页：单选一张情绪贴纸 -->
+    <section class="sticker-sheet">
+      <div class="sheet-head">
+        <span class="sheet-title">挑一张贴纸</span>
+        <span class="sheet-note">单选</span>
+      </div>
+      <div class="sticker-grid">
+        <button
+          v-for="(emotion, index) in emotions"
+          :key="emotion.id"
+          type="button"
+          class="sticker"
+          :class="{ 'sticker--active': selectedEmotion === emotion.id }"
+          :style="{ '--tilt': `${tilts[index]}deg` }"
+          :aria-pressed="selectedEmotion === emotion.id"
+          :disabled="checkedToday || isSubmitting"
+          @click="selectEmotion(emotion.id)"
+        >
+          <span class="sticker-emoji">{{ emotion.emoji }}</span>
+          <span class="sticker-name">{{ emotion.label }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 便签：选填一句话 -->
+    <section class="note-card">
+      <label class="note-label" for="checkin-note">给今天留句话（选填）</label>
       <textarea
+        id="checkin-note"
         v-model="content"
-        placeholder="写下今天的心情..."
+        class="textarea"
+        :maxlength="MAX_LEN"
+        rows="3"
+        placeholder="今天发生了什么？"
+        :disabled="checkedToday || isSubmitting"
       ></textarea>
-    </div>
+      <div class="counter">{{ content.length }} / {{ MAX_LEN }}</div>
+    </section>
 
-    <button class="submit-btn" @click="handleSubmit" :disabled="loading">
-      {{ loading ? '提交中...' : '提交打卡' }}
+    <button
+      type="button"
+      class="btn-submit"
+      :disabled="checkedToday || isSubmitting"
+      @click="handleSubmit"
+    >
+      {{ submitText }}
     </button>
-    <!-- <TabBar /> -->
+
+    <p v-if="checkedToday" class="done-tip">今天已经贴好啦，明天再来 ✨</p>
+
+    <transition name="toast">
+      <div v-if="toast" class="toast">{{ toast }}</div>
+    </transition>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-// import TabBar from '@/components/TabBar.vue'
-// 改用相对路径，和auth.js同一个request
-import request from '../api/request'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { submitCheckin } from '../api/checkin'
+import { useUserStore } from '../stores/user'
+import { EMOTIONS, getEmotion } from '../utils/emotions'
+import {
+  getWeekDays,
+  loadCheckins,
+  saveCheckin,
+  toDateKey
+} from '../utils/checkin'
 
-const mood = ref('')
+const MAX_LEN = 120
+
+const userStore = useUserStore()
+// 后端 /member3 只用字符串 userId 区分，登录信息缺失时兜底 guest
+const userId = computed(() => {
+  const info = userStore.userInfo || {}
+  return String(info.id ?? info.username ?? 'guest')
+})
+
+const emotions = EMOTIONS
+// 每张贴纸固定一个倾斜角，拼贴感更自然
+const tilts = [-4, 3, -2, 5, 2, -3, 4, -2]
+
+const selectedEmotion = ref('')
 const content = ref('')
-const loading = ref(false)
+const isSubmitting = ref(false)
+const history = ref(loadCheckins(userId.value))
 
-const moodList = [
-  { label: '开心', value: 'happy', emoji: '😊' },
-  { label: '平静', value: 'calm', emoji: '😌' },
-  { label: '疲惫', value: 'tired', emoji: '😔' },
-  { label: '焦虑', value: 'anxious', emoji: '😰' },
-  { label: '难过', value: 'sad', emoji: '😢' },
-]
+const now = new Date()
+const weekNames = ['日', '一', '二', '三', '四', '五', '六']
+const todayLabel = `${now.getMonth() + 1}月${now.getDate()}日 · 星期${weekNames[now.getDay()]}`
+const monthLabel = `${now.getFullYear()}年${now.getMonth() + 1}月`
 
-const handleSubmit = async () => {
-  if (!mood.value) {
-    alert('请先选择今天的心情！')
+const checkedToday = computed(() => history.value.some(item => item.date === toDateKey()))
+
+const submitText = computed(() => {
+  if (checkedToday.value) return '今天已打卡'
+  if (isSubmitting.value) return '贴纸贴上去中…'
+  return '贴进今天'
+})
+
+// 把打卡记录铺到本周格子上；今天选中贴纸但还没提交时先预览
+const weekDays = computed(() => {
+  const records = new Map(history.value.map(item => [item.date, item]))
+  return getWeekDays().map(day => {
+    const record = records.get(day.key)
+    if (record) {
+      return { ...day, emotion: getEmotion(record.emotion) }
+    }
+    const preview =
+      day.isToday && selectedEmotion.value ? getEmotion(selectedEmotion.value) : null
+    return { ...day, emotion: preview }
+  })
+})
+
+let toastTimer = null
+function showToast(message) {
+  toast.value = message
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    toast.value = ''
+  }, 2200)
+}
+const toast = ref('')
+
+onBeforeUnmount(() => clearTimeout(toastTimer))
+
+function selectEmotion(id) {
+  if (checkedToday.value || isSubmitting.value) return
+  selectedEmotion.value = selectedEmotion.value === id ? '' : id
+}
+
+async function handleSubmit() {
+  if (checkedToday.value || isSubmitting.value) return
+  if (!selectedEmotion.value) {
+    showToast('先挑一张心情贴纸吧～')
     return
   }
+
+  isSubmitting.value = true
   try {
-    loading.value = true
-    const res = await request({
-      url: '/checkin/submit',
-      method: 'post',
-      data: {
-        mood: mood.value,
-        content: content.value
-      }
+    const res = await submitCheckin({
+      userId: userId.value,
+      emotion: selectedEmotion.value,
+      content: content.value.trim()
     })
-    alert('✅ 打卡成功！')
-    mood.value = ''
+
+    if (res.code !== 200) {
+      showToast(res.message || '打卡失败，请稍后再试')
+      return
+    }
+
+    // 后端暂无历史查询接口，成功的打卡同时写进本地，供周报和历史页聚合
+    history.value = saveCheckin(userId.value, {
+      date: toDateKey(),
+      emotion: selectedEmotion.value,
+      content: content.value.trim(),
+      createdAt: new Date().toISOString()
+    })
+
+    selectedEmotion.value = ''
     content.value = ''
-  } catch (err) {
-    console.error('打卡接口报错：', err)
-    alert('❌ 打卡失败，请稍后重试')
+    showToast('今天的心情已经贴好啦 ✨')
+  } catch (error) {
+    console.error('打卡接口报错：', error)
+    showToast('打卡失败，请检查网络后再试')
   } finally {
-    loading.value = false
+    isSubmitting.value = false
   }
 }
 </script>
 
 <style scoped>
-.checkin-page{
-  padding: 30px 20px;
+/* 颜色/圆角/阴影统一走 src/styles/variables.css 的主题变量 */
+.checkin-page {
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) 96px; /* 底部留白避开 TabBar */
+  box-sizing: border-box;
+}
+
+.page-header {
+  margin-bottom: var(--space-5);
   text-align: center;
 }
-.title{
-  color:#40796b;
-  font-size:28px;
+.eyebrow {
+  margin: 0 0 var(--space-1);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--color-text-secondary);
 }
-.sub-title{
-  margin-bottom:24px;
-  font-weight:normal;
+.page-title {
+  margin: 0 0 var(--space-2);
+  font-size: 26px;
+  color: var(--color-text);
 }
-.mood-wrap{
+.page-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- 日历拼贴 ---------- */
+.calendar-card {
+  position: relative;
+  margin-bottom: var(--space-5);
+  padding: var(--space-5) var(--space-2) var(--space-4);
+  background: var(--color-bg-elevated);
+  border: 1px dashed var(--color-primary-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  transform: rotate(-0.6deg);
+}
+/* 顶部一条和纸胶带 */
+.calendar-card::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 88px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: var(--color-primary-light);
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.calendar-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 var(--space-3) var(--space-3);
+}
+.calendar-month {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.calendar-hint {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--color-text-secondary);
+}
+
+.week-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap:16px;
-  margin-bottom:32px;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
 }
-.mood-item{
-  border:1px solid #ccc;
-  padding:14px 8px;
-  border-radius:12px;
-  cursor:pointer;
-  font-size:18px;
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 72px;
+  padding: var(--space-2) 0 var(--space-1);
+  border-radius: var(--radius-sm);
 }
-.mood-item.active{
-  border-color:#40796b;
-  background:#e8f3f0;
+.day-cell.is-today {
+  background: var(--color-bg-soft);
+  outline: 1.5px dashed var(--color-primary);
+  outline-offset: -1.5px;
 }
-.textarea-wrap{
-  margin-bottom:32px;
+.week-label {
+  font-size: 10px;
+  color: var(--color-text-secondary);
 }
-textarea{
-  width:100%;
-  box-sizing: border-box;
-  border:1px solid #ccc;
-  border-radius:12px;
-  padding:14px;
-  font-size:16px;
-  min-height:120px;
+.day-num {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
 }
-.submit-btn{
-  width:100%;
-  padding:16px;
-  border:none;
-  border-radius:12px;
-  background:#40796b;
-  color:white;
-  font-size:20px;
-  cursor:pointer;
+.day-sticker {
+  margin-top: var(--space-1);
+  font-size: 20px;
+  line-height: 1;
 }
-.submit-btn:disabled{
-  background:#88a89f;
+.day-sticker--empty {
+  color: var(--color-primary-light);
+}
+
+/* ---------- 贴纸页 ---------- */
+.sticker-sheet {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.sheet-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.sheet-note {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+.sticker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2) 0 var(--space-1);
+  background: var(--color-bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  transform: rotate(var(--tilt));
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.sticker:hover:not(:disabled) {
+  transform: rotate(0deg) translateY(-2px);
+}
+.sticker--active {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-soft);
+  transform: rotate(0deg) scale(1.06);
+}
+.sticker--active::after {
+  content: '✓';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--color-text-inverse);
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+.sticker:disabled {
   cursor: not-allowed;
+  opacity: 0.65;
+}
+.sticker-emoji {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.sticker-name {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- 便签 ---------- */
+.note-card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.note-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+  color: var(--color-text);
+}
+.textarea {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-primary-light);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+.textarea:focus {
+  border-color: var(--color-primary);
+}
+.textarea:disabled {
+  opacity: 0.65;
+}
+.counter {
+  margin-top: var(--space-2);
+  text-align: right;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.btn-submit {
+  width: 100%;
+  padding: var(--space-3);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-family: inherit;
+  font-size: 16px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: background 0.2s;
+}
+.btn-submit:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+.btn-submit:disabled {
+  background: var(--color-primary-light);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.done-tip {
+  margin-top: var(--space-3);
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(56px + var(--space-5));
+  transform: translateX(-50%);
+  max-width: 80vw;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: rgba(74, 63, 58, 0.92);
+  color: var(--color-text-inverse);
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 20;
+}
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.2s, transform 0.2s;
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 6px);
 }
 </style>
