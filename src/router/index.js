@@ -15,6 +15,12 @@ const routes = [
     name: 'Bottle',
     component: () => import('../views/Bottle.vue'),
     meta: { requiresAuth: true } // 音瓶投递页，同样需要登录
+  },
+  {
+    path: '/receive',
+    name: 'Receive',
+    component: () => import('../views/Receive.vue'),
+    meta: { requiresAuth: true } // 音瓶接收页，同样需要登录
   }
 ]
 
