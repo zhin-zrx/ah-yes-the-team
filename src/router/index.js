@@ -2,7 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   {
-    path: '/',
+    path: '/home',
+    name: 'Home',
     component: () => import('../views/Home.vue'),
     meta: { requiresAuth: true }
   },
@@ -13,9 +14,9 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
-    path: '/bottle',
-    name: 'Bottle',
-    component: () => import('../views/Bottle.vue'),
+    path: '/report',
+    name: 'Report',
+    component: () => import('../views/Report.vue'),
     meta: { requiresAuth: true }
   },
   {
@@ -39,6 +40,16 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+// 路由守卫（鉴权，没有token跳登录）
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth && !token) {
+    next('/login')
+  } else {
+    next()
+  }
 })
 
 export default router
