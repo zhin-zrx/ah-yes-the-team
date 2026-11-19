@@ -50,6 +50,14 @@
         {{ isSubmitting ? '投递中…' : '投进大海' }}
       </button>
     </section>
+
+    <HealingModal
+      v-model="showHealing"
+      title="音瓶已投进大海 🌊"
+      :message="healingMessage"
+      icon="💌"
+      confirm-text="好，继续漂流"
+    />
   </div>
 </template>
 
@@ -57,12 +65,15 @@
 import { computed, reactive, ref } from 'vue'
 import { dropBottle } from '../api/bottle'
 import { useUserStore } from '../stores/user'
+import HealingModal from '../components/HealingModal.vue'
 
 // 单条音瓶最多字数，产品定稿后可在这里改
 const MAX_LEN = 200
 
 const userStore = useUserStore()
 const isSubmitting = ref(false)
+const showHealing = ref(false)
+const healingMessage = ref('')
 
 // 情绪标签：单选，value 存 id，后端按字符串原样存储
 const emotionTags = [
@@ -115,7 +126,8 @@ async function handleSubmit() {
     })
     // 统一响应格式 { code, message, data }
     if (res.code === 200) {
-      alert(res.message || '投递成功')
+      healingMessage.value = (res.message || '你的心事已随瓶子漂向远方～') + '\n愿它遇见一个愿意倾听的人 🌿'
+      showHealing.value = true
       form.content = ''
       form.emotion = ''
     } else {

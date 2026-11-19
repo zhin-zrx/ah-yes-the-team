@@ -27,6 +27,14 @@
       {{ loading ? '提交中...' : '提交打卡' }}
     </button>
     <!-- <TabBar /> -->
+
+    <HealingModal
+      v-model="showHealing"
+      title="打卡成功 🌱"
+      :message="healingMessage"
+      icon="🌿"
+      confirm-text="带着好心情继续"
+    />
   </div>
 </template>
 
@@ -35,10 +43,13 @@ import { ref } from 'vue'
 // import TabBar from '@/components/TabBar.vue'
 // 改用相对路径，和auth.js同一个request
 import request from '../api/request'
+import HealingModal from '../components/HealingModal.vue'
 
 const mood = ref('')
 const content = ref('')
 const loading = ref(false)
+const showHealing = ref(false)
+const healingMessage = ref('')
 
 const moodList = [
   { label: '开心', value: 'happy', emoji: '😊' },
@@ -63,7 +74,8 @@ const handleSubmit = async () => {
         content: content.value
       }
     })
-    alert('✅ 打卡成功！')
+    healingMessage.value = '今天也有好好照顾自己的情绪，真棒～\n明天也来和自己待一会儿吧 🌼'
+    showHealing.value = true
     mood.value = ''
     content.value = ''
   } catch (err) {
