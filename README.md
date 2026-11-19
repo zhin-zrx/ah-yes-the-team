@@ -1,15 +1,32 @@
-<<<<<<< HEAD
-# Vue 3 + Vite
-
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
-
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
-=======
 # 啊对对队小组项目
-任芮莹 202531116020053
-温馨 202531116020315
 
+情绪陪伴小程序：一个温暖的心理情绪陪伴应用，包含情绪打卡、漂流音瓶、情绪周报等功能。
 
 ## 小组成员
+
 - 熊慧茹 202531120011097
->>>>>>> 169b1672cece4f01a1fd28379df0fec4a5a7bea0
+- 任芮莹 202531116020053
+- 温馨 202531116020315
+
+## 技术栈
+
+- 前端：Vue 3 + Vite + Vue Router + Pinia
+- 后端：Spring Boot + MyBatis-Plus + JWT
+- CI/CD：Gitee Go（`.workflow/ci.yml`）、GitHub Actions（`.github/workflows/ci.yml`）
+
+## 本地运行
+
+前端：
+
+```bash
+npm install
+npm run dev
+```
+
+后端：进入 `backend` 目录，用 Maven 启动 Spring Boot 应用。
+
+## 测试
+
+```bash
+npm run test
+```
