@@ -3,6 +3,7 @@
     <header class="page-header">
       <h1 class="page-title">投递音瓶 💌</h1>
       <p class="page-subtitle">把此刻的心情装进瓶子，飘向一位有缘人</p>
+      <router-link to="/receive" class="switch-link">去接收音瓶 →</router-link>
     </header>
 
     <section class="card">
@@ -151,6 +152,13 @@ async function handleSubmit() {
   margin: 0;
   font-size: 14px;
   color: var(--color-text-secondary);
+}
+.switch-link {
+  display: inline-block;
+  margin-top: var(--space-3);
+  font-size: 14px;
+  color: var(--color-primary);
+  text-decoration: none;
 }
 
 .card {
