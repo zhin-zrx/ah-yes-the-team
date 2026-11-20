@@ -114,8 +114,8 @@ import { LegendComponent, TitleComponent, TooltipComponent } from 'echarts/compo
 import { CanvasRenderer } from 'echarts/renderers'
 
 echarts.use([PieChart, LegendComponent, TitleComponent, TooltipComponent, CanvasRenderer])
-import { useUserStore } from '../stores/user'
 import { getEmotion } from '../utils/emotions'
+import { currentUserId } from '../utils/user'
 import {
   getWeekDays,
   getWeekRangeLabel,
@@ -123,11 +123,8 @@ import {
   summarizeByEmotion
 } from '../utils/checkin'
 
-const userStore = useUserStore()
-const userId = computed(() => {
-  const info = userStore.userInfo || {}
-  return String(info.id ?? info.username ?? 'guest')
-})
+// 登录用户 id 优先，登录接口未返回 user 时从 token 的 sub 兜底
+const userId = computed(() => currentUserId())
 
 // 后端暂无历史接口，数据来自打卡成功时写入本地的记录（见 utils/checkin.js）
 const allCheckins = ref(loadCheckins(userId.value))

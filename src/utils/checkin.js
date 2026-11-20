@@ -3,9 +3,9 @@ import { getEmotion } from './emotions'
 /**
  * 打卡记录的本地缓存。
  *
- * 后端目前只有「提交打卡」接口（POST /api/member3/checkin），没有历史查询接口，
- * 而周报/历史页需要按周聚合，所以这里先把成功的打卡落到 localStorage。
- * 后端补上 GET 历史接口后，把 loadCheckins 换成接口请求即可，页面不用改。
+ * 后端（master）目前只有提交接口 POST /api/checkin/submit，历史查询接口还在
+ * wx 分支（GET /api/checkin/list），合入前先把成功的打卡落到 localStorage。
+ * 接口合入后，把 loadCheckins 换成接口请求即可，页面不用改。
  */
 const STORAGE_PREFIX = 'emotion-checkins:'
 

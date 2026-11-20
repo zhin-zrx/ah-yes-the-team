@@ -90,8 +90,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { submitCheckin } from '../api/checkin'
-import { useUserStore } from '../stores/user'
 import { EMOTIONS, getEmotion } from '../utils/emotions'
+import { currentUserId } from '../utils/user'
 import {
   getWeekDays,
   loadCheckins,
@@ -101,12 +101,8 @@ import {
 
 const MAX_LEN = 120
 
-const userStore = useUserStore()
-// 后端 /member3 只用字符串 userId 区分，登录信息缺失时兜底 guest
-const userId = computed(() => {
-  const info = userStore.userInfo || {}
-  return String(info.id ?? info.username ?? 'guest')
-})
+// 登录用户 id 优先，登录接口未返回 user 时从 token 的 sub 兜底
+const userId = computed(() => currentUserId())
 
 const emotions = EMOTIONS
 // 每张贴纸固定一个倾斜角，拼贴感更自然
@@ -170,10 +166,13 @@ async function handleSubmit() {
 
   isSubmitting.value = true
   try {
+    // 新后端（wx 分支）字段是 emotionTag 且 content 必填；旧的 Map 接口不限字段，
+    // 这里一并带上 userId，保证两版后端都能联调。
+    const contentText = content.value.trim() || '今天只贴了一张心情贴纸'
     const res = await submitCheckin({
       userId: userId.value,
-      emotion: selectedEmotion.value,
-      content: content.value.trim()
+      emotionTag: selectedEmotion.value,
+      content: contentText
     })
 
     if (res.code !== 200) {
@@ -181,11 +180,11 @@ async function handleSubmit() {
       return
     }
 
-    // 后端暂无历史查询接口，成功的打卡同时写进本地，供周报和历史页聚合
+    // 后端历史接口合入 master 前，成功的打卡同时写进本地，供周报和历史页聚合
     history.value = saveCheckin(userId.value, {
       date: toDateKey(),
       emotion: selectedEmotion.value,
-      content: content.value.trim(),
+      content: contentText,
       createdAt: new Date().toISOString()
     })
 

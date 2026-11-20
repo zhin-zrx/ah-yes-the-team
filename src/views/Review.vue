@@ -38,15 +38,11 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useUserStore } from '../stores/user'
 import { getEmotion } from '../utils/emotions'
 import { loadCheckins, toDateKey } from '../utils/checkin'
+import { currentUserId } from '../utils/user'
 
-const userStore = useUserStore()
-const userId = computed(() => {
-  const info = userStore.userInfo || {}
-  return String(info.id ?? info.username ?? 'guest')
-})
+const userId = computed(() => currentUserId())
 
 const todayKey = toDateKey()
 
