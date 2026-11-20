@@ -47,7 +47,7 @@ const isLoading = ref(false)
 const handleRegister = async () => {
   // 1. 前端正则与基础校验
   if (!form.username.trim()) return alert('用户名不能为空')
-  if (form.password.length < 6) return alert('密码长度至少为 6 位')
+  if (form.password.length < 8 || form.password.length > 32) return alert('密码长度需为 8-32 位')
   if (form.password !== form.confirmPassword) return alert('两次输入的密码不一致')
 
   try {
