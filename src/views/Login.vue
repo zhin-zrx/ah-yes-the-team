@@ -1,133 +1,239 @@
 <template>
-  <div class="login-container">
-    <h2>登录</h2>
-    <form @submit.prevent="handleLogin" class="login-form">
-      <div class="form-group">
-        <label>用户名</label>
-        <input 
-          type="text" 
-          v-model="form.username" 
-          placeholder="请输入用户名" 
-        />
-      </div>
-      
-      <div class="form-group">
-        <label>密码</label>
-        <input 
-          type="password" 
-          v-model="form.password" 
-          placeholder="请输入密码" 
-        />
-      </div>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-deco" aria-hidden="true">🌿</div>
+      <h2 class="title">欢迎回来</h2>
+      <p class="subtitle">在这里，安放你的每一种情绪</p>
 
-      <button 
-        type="submit" 
-        :disabled="isLoading" 
-        class="login-btn"
-      >
-        {{ isLoading ? '登录中...' : '登录' }}
-      </button>
+      <form class="form-box" @submit.prevent="handleLogin">
+        <div class="input-group">
+          <label for="login-username">用户名</label>
+          <input
+            id="login-username"
+            v-model="form.username"
+            type="text"
+            placeholder="请输入用户名"
+            autocomplete="username"
+            required
+          />
+        </div>
 
-      <div class="footer-links">
-        <router-link to="/register">还没有账号？去注册</router-link>
+        <div class="input-group">
+          <label for="login-password">密码</label>
+          <input
+            id="login-password"
+            v-model="form.password"
+            type="password"
+            placeholder="请输入密码"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <p v-if="noticeMessage" class="form-notice" role="status">{{ noticeMessage }}</p>
+        <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
+
+        <button type="submit" class="btn-primary" :disabled="isLoading">
+          {{ isLoading ? '登录中...' : '登 录' }}
+        </button>
+      </form>
+
+      <div class="footer-link">
+        还没有账号？<router-link to="/register">去注册</router-link>
       </div>
-    </form>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useUserStore } from '@/stores/user'
-// 假设你们的登录接口写在 src/api/auth.js 中，如果路径不同请自行修改
-import { login } from '@/api/auth' 
+import { useRoute, useRouter } from 'vue-router'
+import { login } from '../api/auth'
+import { useUserStore } from '../stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
-// 表单数据
+const isLoading = ref(false)
+const errorMessage = ref('')
+// 注册成功后跳回登录页时带过来的提示
+const noticeMessage = ref(route.query.registered ? '注册成功，请登录' : '')
+
 const form = reactive({
-  username: '',
+  // 注册成功会带上用户名，省得再输一遍
+  username: String(route.query.username || ''),
   password: ''
 })
 
-// 提交 Loading 状态，防止重复提交
-const isLoading = ref(false)
+async function handleLogin() {
+  errorMessage.value = ''
+  noticeMessage.value = ''
 
-const handleLogin = async () => {
-  // 1. 前端基础校验（防止空值提交）
-  if (!form.username.trim() || !form.password.trim()) {
-    alert('用户名和密码不能为空')
+  const username = form.username.trim()
+  const password = form.password
+  if (!username || !password) {
+    errorMessage.value = '请填写用户名和密码'
     return
   }
 
-    try {
-    isLoading.value = true // 开启 loading
-    
-    // 2. 调用后端接口（恢复成真实的接口调用）
-    const res = await login(form)
-    
-    // 3. 登录成功，保存用户信息 (存 Pinia 和 localStorage)
-    userStore.setLoginInfo(res.data.token, res.data.user || { username: form.username })
-    
-    // 4. 登录成功提示
-    alert('登录成功')
-    
-    // 5. 跳转首页
+  isLoading.value = true
+  try {
+    const res = await login({ username, password })
+    if (res.code !== 200) {
+      errorMessage.value = res.message || '登录失败，请稍后再试'
+      return
+    }
+
+    const token = res.data?.token
+    if (!token) {
+      errorMessage.value = '登录响应异常，请稍后再试'
+      return
+    }
+
+    // 后端 LoginVO: { token, tokenType, expiresIn, user }
+    userStore.setLoginInfo(token, res.data.user || { username })
     router.push('/home')
-    
   } catch (error) {
-    console.error('登录失败:', error)
+    // 账号密码错误是 401，后端把友好文案放在 response.data.message
+    errorMessage.value =
+      error.response?.data?.message || '登录失败，请检查网络后再试'
   } finally {
-    isLoading.value = false // 无论成功失败，关闭 loading
+    isLoading.value = false
   }
 }
-
 </script>
 
 <style scoped>
-/* 简单的居中样式，你可以自己修改为你们的 UI 风格 */
-.login-container {
+/* 颜色/圆角/阴影统一走 src/styles/variables.css 的主题变量 */
+.auth-container {
+  min-height: 100vh;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  padding: 20px;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 216, 194, 0.7), transparent 45%),
+    linear-gradient(160deg, var(--color-bg) 0%, var(--color-bg-soft) 60%, var(--color-primary-light) 100%);
 }
-.login-form {
+
+.auth-card {
   width: 100%;
-  max-width: 320px;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
+  max-width: 400px;
+  padding: var(--space-6);
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
 }
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+
+.auth-deco {
+  margin-bottom: var(--space-2);
+  font-size: 40px;
+  line-height: 1;
+  text-align: center;
 }
-.form-group input {
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: 24px;
+  text-align: center;
+  color: var(--color-text);
 }
-.login-btn {
-  padding: 12px;
-  background-color: #3b82f6;
-  color: white;
+
+.subtitle {
+  margin: 0 0 var(--space-5);
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.input-group {
+  margin-bottom: var(--space-4);
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.input-group input {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-primary-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.input-group input:focus {
+  border-color: var(--color-primary);
+}
+
+.form-notice,
+.form-error {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.form-notice {
+  background: rgba(127, 183, 126, 0.14);
+  color: var(--color-success);
+}
+
+.form-error {
+  background: rgba(233, 128, 116, 0.14);
+  color: var(--color-danger);
+}
+
+.btn-primary {
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-family: inherit;
+  font-size: 16px;
+  letter-spacing: 1px;
   cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: background 0.2s;
 }
-.login-btn:disabled {
-  background-color: #93c5fd;
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.btn-primary:disabled {
+  background: var(--color-primary-light);
+  box-shadow: none;
   cursor: not-allowed;
 }
-.footer-links {
-  text-align: center;
-  margin-top: 10px;
+
+.footer-link {
+  margin-top: var(--space-4);
   font-size: 14px;
-  color: #666;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.footer-link a {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  text-decoration: none;
 }
 </style>

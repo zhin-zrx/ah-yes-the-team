@@ -1,26 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useUserStore } from '@/stores/user'
 
 const routes = [
-  {
-    path: '/login',
-    name: 'Login',
-    component: () => import('../views/Login.vue'),
-    meta: { hideTabBar: true } // 隐藏底部导航
-  },
-  {
-    path: '/register',
-    name: 'Register',
-    component: () => import('../views/Register.vue'),
-    meta: { hideTabBar: true } // 隐藏底部导航
-  },
+  { path: '/', redirect: '/home' },
   {
     path: '/home',
     name: 'Home',
     component: () => import('../views/Home.vue'),
-    meta: { requiresAuth: true } // 标记需要登录才能访问
+    meta: { requiresAuth: true }
   },
-  // 下面是队友新增的页面，保留！
   {
     path: '/checkin',
     name: 'Checkin',
@@ -44,6 +31,24 @@ const routes = [
     name: 'Receive',
     component: () => import('../views/Receive.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('../views/Login.vue'),
+    meta: { hideTabBar: true }
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: () => import('../views/Register.vue'),
+    meta: { hideTabBar: true }
+  },
+  {
+    path: '/review',
+    name: 'Review',
+    component: () => import('../views/Review.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 
@@ -52,24 +57,13 @@ const router = createRouter({
   routes
 })
 
-// 全局路由守卫
+// 路由守卫（鉴权，没有token跳登录）
 router.beforeEach((to, from, next) => {
-  const userStore = useUserStore()
-  const hasToken = userStore.token
-
-  if (hasToken) {
-    if (to.path === '/login' || to.path === '/register') {
-      next('/home')
-    } else {
-      next()
-    }
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth && !token) {
+    next('/login')
   } else {
-    if (to.meta.requiresAuth) {
-      alert('您还未登录，请先登录！')
-      next('/login')
-    } else {
-      next()
-    }
+    next()
   }
 })
 
