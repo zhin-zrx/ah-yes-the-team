@@ -17,7 +17,13 @@
       </div>
       <div class="field">
         <label class="field-label">头像地址</label>
-        <input v-model="form.avatarUrl" class="input" maxlength="255" placeholder="https://…（留空表示清空头像）" />
+        <div class="avatar-row">
+          <div class="avatar-preview">
+            <img v-if="form.avatarUrl" :src="form.avatarUrl" alt="头像预览" />
+            <span v-else>{{ avatarLetter }}</span>
+          </div>
+          <input v-model="form.avatarUrl" class="input" maxlength="255" placeholder="https://…（留空表示清空头像）" />
+        </div>
       </div>
       <button class="btn-submit" type="button" :disabled="savingProfile" @click="handleSaveProfile">
         {{ savingProfile ? '保存中…' : '保存资料' }}
@@ -49,10 +55,13 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { getCurrentUser } from '../api/auth'
 import { updateProfile, changePassword } from '../api/user'
+import { useUserStore } from '../stores/user'
 import HealingModal from '../components/HealingModal.vue'
+
+const userStore = useUserStore()
 
 const user = reactive({ username: '', nickname: '', avatarUrl: '' })
 const form = reactive({ nickname: '', avatarUrl: '' })
@@ -64,6 +73,18 @@ const showHealing = ref(false)
 const healingTitle = ref('')
 const healingMessage = ref('')
 
+// 头像预览：有地址显示图片，没有地址显示昵称首字
+const avatarLetter = computed(() =>
+  String(form.nickname || user.username || '🌿').charAt(0)
+)
+
+// 资料更新后同步到 Pinia，首页昵称/头像不用刷新就能变
+function syncUserStore(data) {
+  if (data && userStore.token) {
+    userStore.setLoginInfo(userStore.token, data)
+  }
+}
+
 onMounted(async () => {
   try {
     const res = await getCurrentUser()
@@ -73,6 +94,7 @@ onMounted(async () => {
       user.avatarUrl = res.data.avatarUrl || ''
       form.nickname = user.nickname
       form.avatarUrl = user.avatarUrl
+      syncUserStore(res.data)
     }
   } catch (error) {
     console.error(error)
@@ -95,6 +117,7 @@ async function handleSaveProfile() {
         user.avatarUrl = res.data.avatarUrl || ''
         form.nickname = user.nickname
         form.avatarUrl = user.avatarUrl
+        syncUserStore(res.data)
       }
       healingTitle.value = '资料已更新 ✨'
       healingMessage.value = '新的自己，也很好看 🌿'
@@ -104,7 +127,7 @@ async function handleSaveProfile() {
     }
   } catch (error) {
     console.error(error)
-    alert('保存失败，请稍后再试')
+    alert(error.response?.data?.message || '保存失败，请稍后再试')
   } finally {
     savingProfile.value = false
   }
@@ -133,7 +156,7 @@ async function handleChangePassword() {
     }
   } catch (error) {
     console.error(error)
-    alert('修改失败，请稍后再试')
+    alert(error.response?.data?.message || '修改失败，请稍后再试')
   } finally {
     savingPwd.value = false
   }
@@ -178,6 +201,34 @@ async function handleChangePassword() {
 
 .field {
   margin-bottom: var(--space-4);
+}
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.avatar-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.avatar-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 18px;
+  font-weight: 700;
+}
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .field-label {
   display: block;

@@ -126,7 +126,7 @@ async function handleSubmit() {
     }
   } catch (error) {
     console.error(error)
-    alert('投递失败，请稍后再试')
+    alert(error.response?.data?.message || '投递失败，请稍后再试')
   } finally {
     isSubmitting.value = false
   }

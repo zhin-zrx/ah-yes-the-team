@@ -1,0 +1,28 @@
+# 生产部署示例：前端静态文件 + /api 反向代理
+#
+# 使用步骤：
+#   1. 在项目根目录执行 npm run build
+#   2. 把 dist/ 里的内容放到下面 root 指向的目录
+#   3. 后端用 --spring.profiles.active=prod 启动在 8080
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Vue Router 使用 history 模式：刷新子路由时回退到 index.html
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 把前端请求转发给 Spring Boot，保留 /api 前缀
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

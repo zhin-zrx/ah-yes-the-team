@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS t_bottle (
     content     VARCHAR(1000) NOT NULL,
     emotion_tag VARCHAR(50),
     is_drawn    BOOLEAN       NOT NULL DEFAULT FALSE,
+    drawn_by    BIGINT,
     created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

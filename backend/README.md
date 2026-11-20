@@ -59,6 +59,19 @@ DB_HOST=localhost DB_PORT=3306 DB_NAME=right3 DB_USERNAME=root DB_PASSWORD=your-
 
 MySQL 表结构不自动初始化，需要先手动执行上面的建表脚本。
 
+## 生产配置
+
+用 `prod` profile 启动时会自动叠加 `mysql` 数据源，并：
+
+- 关闭 H2 控制台和 Swagger
+- 强制要求环境变量 `RIGHT3_JWT_SECRET`（未配置时启动失败）
+
+```bash
+export RIGHT3_JWT_SECRET='至少32字节的随机密钥'
+export DB_HOST=localhost DB_PORT=3306 DB_NAME=right3 DB_USERNAME=root DB_PASSWORD=your-password
+java -jar target/right3-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+```
+
 ## 数据访问
 
 - `entity/User` 对应 `t_user` 表；表名不用 `user`，因为它是 SQL 保留字。
@@ -290,6 +303,29 @@ curl -H "Authorization: Bearer <token>" http://localhost:8080/api/auth/me
 | 账号被禁用 | 403 | 账号已被禁用，请联系管理员 |
 
 JWT 是无状态的，已签发的 token 在有效期内仍然可用，修改密码不会让旧 token 立即失效；如需强制下线，需要在 JWT 之外增加吊销机制。
+
+## 打卡接口
+
+所有接口都需要 `Authorization: Bearer <token>`。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/checkin/submit` | 提交当天打卡，body `{"emotion":"happy","content":"..."}` |
+| GET | `/api/checkin/list` | 当前用户的打卡记录，按日期倒序 |
+
+一天只能打卡一次，重复提交返回 400「今天已经打过卡啦，明天再来吧～」。
+
+## 音瓶接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/bottles/drop` | 投递音瓶，body `{"emotion":"calm","content":"..."}` |
+| GET | `/api/bottles/draw` | 随机捞一个别人的未捞音瓶 |
+| POST | `/api/bottles/reply` | 回复自己捞到的音瓶，body `{"bottleId":1,"content":"..."}` |
+| GET | `/api/bottles/replies` | 查看自己投递的音瓶收到的回复 |
+
+- 捞瓶使用「随机查询 + 条件原子更新」，并发下不会重复捞到同一瓶。
+- 回复会校验归属：未捞取的瓶子返回 400，非本人捞取的瓶子返回 403。
 
 ## 全局异常处理
 

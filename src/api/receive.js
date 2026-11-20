@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request from './request'
 
 // 捞取音瓶：随机拿到一个「别人投递、且还没被捞过」的音瓶
 // 后端接口：GET /api/bottles/draw（JWT 鉴权，userId 由 token 解析）

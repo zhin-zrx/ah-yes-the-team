@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request from './request'
 
 // 更新当前用户资料（昵称/头像；字段 null 表示不修改，头像传空字符串表示清空）
 // 后端接口：PUT /api/users/me，返回 UserVO

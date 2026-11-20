@@ -103,7 +103,7 @@ async function handleDraw() {
   } catch (error) {
     console.error(error)
     bottle.value = null
-    alert('捞取失败，请稍后再试')
+    alert(error.response?.data?.message || '捞取失败，请稍后再试')
   } finally {
     isDrawing.value = false
   }
@@ -124,7 +124,7 @@ async function handleReply(reply) {
     }
   } catch (error) {
     console.error(error)
-    alert('回投失败，请稍后再试')
+    alert(error.response?.data?.message || '回投失败，请稍后再试')
   } finally {
     isReplying.value = false
   }

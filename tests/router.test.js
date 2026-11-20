@@ -12,7 +12,18 @@ const routerSource = readFileSync(
 
 describe('路由配置冒烟测试', () => {
   it('包含所有主要页面的路由', () => {
-    const requiredPaths = ['/home', '/checkin', '/report', '/bottle', '/receive', '/login', '/register']
+    const requiredPaths = [
+      '/home',
+      '/checkin',
+      '/report',
+      '/bottle',
+      '/receive',
+      '/login',
+      '/register',
+      '/review',
+      '/replies',
+      '/profile'
+    ]
     for (const path of requiredPaths) {
       expect(routerSource).toContain(`path: '${path}'`)
     }

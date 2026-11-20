@@ -2,7 +2,10 @@
   <div class="home-page">
     <header class="hero">
       <div class="hero-top">
-        <div class="avatar" aria-hidden="true">{{ avatarLetter }}</div>
+        <div class="avatar" aria-hidden="true">
+          <img v-if="avatarUrl" :src="avatarUrl" alt="" class="avatar-img" />
+          <template v-else>{{ avatarLetter }}</template>
+        </div>
         <div class="hero-text">
           <p class="eyebrow">{{ dateLabel }}</p>
           <h1 class="greeting">{{ greeting }}，{{ displayName }}</h1>
@@ -140,6 +143,7 @@ const displayName = computed(
   () => userStore.userInfo?.nickname || userStore.userInfo?.username || '朋友'
 )
 const avatarLetter = computed(() => String(displayName.value).charAt(0))
+const avatarUrl = computed(() => userStore.userInfo?.avatarUrl || '')
 
 // 本周概览：打卡天数 / 主导情绪 / 记录次数
 const weekKeys = getWeekDays().map(day => day.key)
@@ -198,10 +202,16 @@ function handleLogout() {
   height: 46px;
   flex-shrink: 0;
   border-radius: 50%;
+  overflow: hidden;
   background: var(--color-primary-light);
   color: var(--color-primary-dark);
   font-size: 20px;
   font-weight: 700;
+}
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .hero-text {
   flex: 1;

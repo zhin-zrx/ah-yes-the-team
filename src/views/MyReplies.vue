@@ -49,7 +49,7 @@ onMounted(async () => {
     }
   } catch (error) {
     console.error(error)
-    alert('获取回复失败，请稍后再试')
+    alert(error.response?.data?.message || '获取回复失败，请稍后再试')
   } finally {
     loading.value = false
   }

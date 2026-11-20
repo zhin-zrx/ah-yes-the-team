@@ -29,6 +29,9 @@ public class Bottle {
     /** 是否已被捞取 */
     private Boolean isDrawn;
 
+    /** 捞取者 id：只有捞到瓶子的人才能回复，防止越权回复任意音瓶 */
+    private Long drawnBy;
+
     /** 创建时间，由数据库默认值写入 */
     private LocalDateTime createdAt;
 
@@ -70,6 +73,14 @@ public class Bottle {
 
     public void setIsDrawn(Boolean isDrawn) {
         this.isDrawn = isDrawn;
+    }
+
+    public Long getDrawnBy() {
+        return drawnBy;
+    }
+
+    public void setDrawnBy(Long drawnBy) {
+        this.drawnBy = drawnBy;
     }
 
     public LocalDateTime getCreatedAt() {

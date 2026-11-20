@@ -38,12 +38,19 @@ CREATE TABLE IF NOT EXISTS `t_bottle` (
     `content`     VARCHAR(1000)   NOT NULL                COMMENT '音瓶内容',
     `emotion_tag` VARCHAR(50)     DEFAULT NULL            COMMENT '情绪标签',
     `is_drawn`    TINYINT(1)      NOT NULL DEFAULT 0      COMMENT '是否已被捞取：1 是，0 否',
+    `drawn_by`    BIGINT UNSIGNED DEFAULT NULL            COMMENT '捞取者 id，只有捞取者能回复',
     `created_at`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (`id`),
-    KEY `idx_bottle_draw` (`is_drawn`, `user_id`)
+    KEY `idx_bottle_draw` (`is_drawn`, `user_id`),
+    KEY `idx_bottle_drawn_by` (`drawn_by`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci COMMENT = '匿名音瓶';
+
+-- 已有数据库升级（CREATE TABLE IF NOT EXISTS 不会补列）：
+-- ALTER TABLE `t_bottle`
+--   ADD COLUMN `drawn_by` BIGINT UNSIGNED DEFAULT NULL COMMENT '捞取者 id，只有捞取者能回复' AFTER `is_drawn`,
+--   ADD KEY `idx_bottle_drawn_by` (`drawn_by`);
 
 -- 音瓶回复：捞到瓶子的用户回复给原投递者
 CREATE TABLE IF NOT EXISTS `t_bottle_reply` (

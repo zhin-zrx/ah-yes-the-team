@@ -16,7 +16,7 @@ public interface BottleMapper extends BaseMapper<Bottle> {
     @Select("SELECT * FROM t_bottle WHERE user_id != #{userId} AND is_drawn = false ORDER BY RAND() LIMIT 1")
     Bottle selectRandomUndrawn(@Param("userId") Long userId);
 
-    /** 原子抢占：仅当该瓶仍是未捞状态时标记为已捞，返回受影响行数（1 = 抢占成功） */
-    @Update("UPDATE t_bottle SET is_drawn = true WHERE id = #{id} AND is_drawn = false")
-    int markDrawnIfUndrawn(@Param("id") Long id);
+    /** 原子抢占：仅当该瓶仍是未捞状态时标记为已捞，并记录捞取者，返回受影响行数（1 = 抢占成功） */
+    @Update("UPDATE t_bottle SET is_drawn = true, drawn_by = #{drawnBy} WHERE id = #{id} AND is_drawn = false")
+    int markDrawnIfUndrawn(@Param("id") Long id, @Param("drawnBy") Long drawnBy);
 }

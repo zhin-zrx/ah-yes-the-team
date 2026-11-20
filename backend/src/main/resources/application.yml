@@ -5,8 +5,11 @@ spring:
   application:
     name: right3-backend
   # 没显式指定 profile 时用 local（内嵌 H2），连 MySQL 时用 --spring.profiles.active=mysql
+  # prod profile 自动叠加 mysql 数据源，并强制要求环境变量 RIGHT3_JWT_SECRET
   profiles:
     default: local
+    group:
+      prod: mysql
 
 mybatis-plus:
   configuration:

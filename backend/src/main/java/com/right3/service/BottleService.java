@@ -50,18 +50,27 @@ public class BottleService {
             if (bottle == null) {
                 throw new BusinessException("暂时没有可以捞的音瓶啦～");
             }
-            // 原子抢占：并发下只有一个请求能把 is_drawn=false 改成 true
-            if (bottleMapper.markDrawnIfUndrawn(bottle.getId()) == 1) {
+            // 原子抢占：并发下只有一个请求能把 is_drawn=false 改成 true，
+            // 同时记录捞取者，后续回复时校验归属
+            if (bottleMapper.markDrawnIfUndrawn(bottle.getId(), userId) == 1) {
                 return BottleVO.from(bottle);
             }
         }
         throw new BusinessException("捞瓶的人太多了，请稍后再试～");
     }
 
-    /** 回复一条捞到的音瓶，写回原瓶作者 */
+    /** 回复一条自己捞到的音瓶，写回原瓶作者 */
     public void replyBottle(Long userId, ReplyBottleRequest request) {
-        if (bottleMapper.selectById(request.bottleId()) == null) {
+        Bottle bottle = bottleMapper.selectById(request.bottleId());
+        if (bottle == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "这条音瓶不存在或已被删除");
+        }
+        // 没被捞取的瓶子不允许回复；只有捞到它的人才能回复，防止越权
+        if (!Boolean.TRUE.equals(bottle.getIsDrawn())) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "这个音瓶还没有被捞取，不能回复");
+        }
+        if (!userId.equals(bottle.getDrawnBy())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "只能回复自己捞到的音瓶");
         }
 
         BottleReply reply = new BottleReply();
