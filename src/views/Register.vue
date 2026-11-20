@@ -1,43 +1,40 @@
 <template>
-  <div class="auth-container">
-    <div class="auth-card">
-      <h2 class="title">开启心旅 🌱</h2>
-      <p class="subtitle">创建一个属于你的情绪避风港</p>
-
-      <form @submit.prevent="handleRegister" class="form-box">
-        <div class="input-group">
-          <label>用户名</label>
-          <input type="text" v-model="form.username" placeholder="设置你的用户名" required />
-        </div>
-
-        <div class="input-group">
-          <label>密码</label>
-          <input type="password" v-model="form.password" placeholder="设置密码（至少6位）" required />
-        </div>
-
-        <div class="input-group">
-          <label>确认密码</label>
-          <input type="password" v-model="form.confirmPassword" placeholder="请再次输入密码" required />
-        </div>
-
-        <button type="submit" class="btn-primary" :disabled="isLoading">
-          {{ isLoading ? '注册中...' : '注 册' }}
-        </button>
-      </form>
-
-      <div class="footer-link">
-        已有账号？<router-link to="/login">去登录</router-link>
+  <div class="register-container">
+    <h2>注册</h2>
+    <form @submit.prevent="handleRegister" class="register-form">
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" v-model="form.username" placeholder="请输入用户名" />
       </div>
-    </div>
+      
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" v-model="form.password" placeholder="请输入密码 (至少6位)" />
+      </div>
+
+      <div class="form-group">
+        <label>确认密码</label>
+        <input type="password" v-model="form.confirmPassword" placeholder="请再次输入密码" />
+      </div>
+
+      <button type="submit" :disabled="isLoading" class="register-btn">
+        {{ isLoading ? '注册中...' : '注册' }}
+      </button>
+
+      <div class="footer-links">
+        <router-link to="/login">已有账号？去登录</router-link>
+      </div>
+    </form>
   </div>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+// 假设你们的注册接口也在 auth.js 里，叫 register
+import { register } from '@/api/auth' 
 
 const router = useRouter()
-const isLoading = ref(false)
 
 const form = reactive({
   username: '',
@@ -45,52 +42,42 @@ const form = reactive({
   confirmPassword: ''
 })
 
-const handleRegister = async () => {
-  if (form.password.length < 6) {
-    alert('密码长度不能少于6位')
-    return
-  }
-  if (form.password !== form.confirmPassword) {
-    alert('两次输入的密码不一致！')
-    return
-  }
+const isLoading = ref(false)
 
-  isLoading.value = true
-  // 模拟注册成功
-  setTimeout(() => {
-    alert('模拟注册成功，请前往登录！')
+const handleRegister = async () => {
+  // 1. 前端正则与基础校验
+  if (!form.username.trim()) return alert('用户名不能为空')
+  if (form.password.length < 6) return alert('密码长度至少为 6 位')
+  if (form.password !== form.confirmPassword) return alert('两次输入的密码不一致')
+
+  try {
+    isLoading.value = true
+    
+    // 2. 调用注册接口
+    await register({
+      username: form.username,
+      password: form.password
+    })
+    
+    // 3. 注册成功提示并跳转登录页
+    alert('注册成功，请登录')
     router.push('/login')
+    
+  } catch (error) {
+    console.error('注册失败', error)
+  } finally {
     isLoading.value = false
-  }, 1000)
+  }
 }
 </script>
 
 <style scoped>
-/* 样式和登录页基本一样 */
-.auth-container {
-  height: 100vh; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
-}
-.auth-card {
-  width: 400px; background: #fff; padding: 40px;
-  border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
-}
-.title { text-align: center; color: #333; margin-bottom: 8px; font-size: 24px; }
-.subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 30px; }
-.input-group { margin-bottom: 20px; }
-.input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 8px; }
-.input-group input {
-  width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px;
-  font-size: 14px; outline: none; transition: border 0.3s; box-sizing: border-box;
-}
-.input-group input:focus { border-color: #7eb29e; }
-.btn-primary {
-  width: 100%; padding: 12px; background: #7eb29e; color: white;
-  border: none; border-radius: 8px; font-size: 16px; cursor: pointer;
-  transition: background 0.3s; margin-top: 10px;
-}
-.btn-primary:hover { background: #689b87; }
-.btn-primary:disabled { background: #ccc; cursor: not-allowed; }
-.footer-link { text-align: center; margin-top: 20px; font-size: 14px; color: #666; }
-.footer-link a { color: #7eb29e; text-decoration: none; font-weight: bold; }
+/* 可以直接复用你 Login.vue 里的样式 */
+.register-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 20px; }
+.register-form { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 15px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group input { padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+.register-btn { padding: 12px; background-color: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; }
+.register-btn:disabled { background-color: #6ee7b7; cursor: not-allowed; }
+.footer-links { text-align: center; margin-top: 10px; font-size: 14px; color: #666; }
 </style>
