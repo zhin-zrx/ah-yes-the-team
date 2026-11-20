@@ -1,107 +1,133 @@
 <template>
-  <div class="auth-container">
-    <div class="auth-card">
-      <h2 class="title">欢迎回来 🌿</h2>
-      <p class="subtitle">在这里，安放你的每一种情绪</p>
-
-      <form @submit.prevent="handleLogin" class="form-box">
-        <div class="input-group">
-          <label>用户名</label>
-          <input type="text" v-model="form.username" placeholder="请输入用户名" required />
-        </div>
-
-        <div class="input-group">
-          <label>密码</label>
-          <input type="password" v-model="form.password" placeholder="请输入密码" required />
-        </div>
-
-        <button type="submit" class="btn-primary" :disabled="isLoading">
-          {{ isLoading ? '登录中...' : '登 录' }}
-        </button>
-      </form>
-
-      <div class="footer-link">
-        还没有账号？<router-link to="/register">去注册</router-link>
+  <div class="login-container">
+    <h2>登录</h2>
+    <form @submit.prevent="handleLogin" class="login-form">
+      <div class="form-group">
+        <label>用户名</label>
+        <input 
+          type="text" 
+          v-model="form.username" 
+          placeholder="请输入用户名" 
+        />
       </div>
-    </div>
+      
+      <div class="form-group">
+        <label>密码</label>
+        <input 
+          type="password" 
+          v-model="form.password" 
+          placeholder="请输入密码" 
+        />
+      </div>
+
+      <button 
+        type="submit" 
+        :disabled="isLoading" 
+        class="login-btn"
+      >
+        {{ isLoading ? '登录中...' : '登录' }}
+      </button>
+
+      <div class="footer-links">
+        <router-link to="/register">还没有账号？去注册</router-link>
+      </div>
+    </form>
   </div>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { login } from '../api/auth'
-import { useUserStore } from '../stores/user'
+import { useUserStore } from '@/stores/user'
+// 假设你们的登录接口写在 src/api/auth.js 中，如果路径不同请自行修改
+import { login } from '@/api/auth' 
 
 const router = useRouter()
 const userStore = useUserStore()
-const isLoading = ref(false)
 
+// 表单数据
 const form = reactive({
   username: '',
   password: ''
 })
 
+// 提交 Loading 状态，防止重复提交
+const isLoading = ref(false)
+
 const handleLogin = async () => {
-  if (!form.username || !form.password) {
-    alert('请填写完整信息')
+  // 1. 前端基础校验（防止空值提交）
+  if (!form.username.trim() || !form.password.trim()) {
+    alert('用户名和密码不能为空')
     return
   }
-  
-  isLoading.value = true
-  try {
+
+    try {
+    isLoading.value = true // 开启 loading
+    
+    // 2. 调用后端接口（恢复成真实的接口调用）
     const res = await login(form)
     
-    // 【重点】这里需要根据你们后端真实的返回格式来写！
-    // 如果你不知道格式，先在浏览器按F12看Network里那个接口的Response长什么样
-    if (res.code === 200 || res.code === 0) { 
-      // 假设成功返回的数据是 { code: 200, data: { token, userInfo } }
-      userStore.setLoginInfo(res.data.token, res.data.userInfo || { username: form.username })
-      alert('登录成功！')
-      router.push('/home') 
-    } else {
-      alert(res.message || '登录失败')
-    }
+    // 3. 登录成功，保存用户信息 (存 Pinia 和 localStorage)
+    userStore.setLoginInfo(res.data.token, res.data.user || { username: form.username })
+    
+    // 4. 登录成功提示
+    alert('登录成功')
+    
+    // 5. 跳转首页
+    router.push('/home')
+    
   } catch (error) {
-    console.error(error)
+    console.error('登录失败:', error)
   } finally {
-    isLoading.value = false
+    isLoading.value = false // 无论成功失败，关闭 loading
   }
 }
+
 </script>
 
 <style scoped>
-/* 基础布局 */
-.auth-container {
-  height: 100vh;
+/* 简单的居中样式，你可以自己修改为你们的 UI 风格 */
+.login-container {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+  height: 100vh;
+  padding: 20px;
 }
-.auth-card {
-  width: 400px;
-  background: #fff;
-  padding: 40px;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+.login-form {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
 }
-.title { text-align: center; color: #333; margin-bottom: 8px; font-size: 24px; }
-.subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 30px; }
-.input-group { margin-bottom: 20px; }
-.input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 8px; }
-.input-group input {
-  width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px;
-  font-size: 14px; outline: none; transition: border 0.3s; box-sizing: border-box;
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
-.input-group input:focus { border-color: #7eb29e; }
-.btn-primary {
-  width: 100%; padding: 12px; background: #7eb29e; color: white;
-  border: none; border-radius: 8px; font-size: 16px; cursor: pointer;
-  transition: background 0.3s; margin-top: 10px;
+.form-group input {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
 }
-.btn-primary:hover { background: #689b87; }
-.btn-primary:disabled { background: #ccc; cursor: not-allowed; }
-.footer-link { text-align: center; margin-top: 20px; font-size: 14px; color: #666; }
-.footer-link a { color: #7eb29e; text-decoration: none; font-weight: bold; }
+.login-btn {
+  padding: 12px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.login-btn:disabled {
+  background-color: #93c5fd;
+  cursor: not-allowed;
+}
+.footer-links {
+  text-align: center;
+  margin-top: 10px;
+  font-size: 14px;
+  color: #666;
+}
 </style>

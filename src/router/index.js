@@ -1,13 +1,26 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '@/stores/user'
 
 const routes = [
-  { path: '/', redirect: '/home' },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('../views/Login.vue'),
+    meta: { hideTabBar: true } // 隐藏底部导航
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: () => import('../views/Register.vue'),
+    meta: { hideTabBar: true } // 隐藏底部导航
+  },
   {
     path: '/home',
     name: 'Home',
     component: () => import('../views/Home.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true } // 标记需要登录才能访问
   },
+  // 下面是队友新增的页面，保留！
   {
     path: '/checkin',
     name: 'Checkin',
@@ -19,30 +32,6 @@ const routes = [
     name: 'Report',
     component: () => import('../views/Report.vue'),
     meta: { requiresAuth: true }
-  },
-  {
-    path: '/bottle',
-    name: 'Bottle',
-    component: () => import('../views/Bottle.vue'),
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/receive',
-    name: 'Receive',
-    component: () => import('../views/Receive.vue'),
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/login',
-    name: 'Login',
-    component: () => import('../views/Login.vue'),
-    meta: { hideTabBar: true }
-  },
-  {
-    path: '/register',
-    name: 'Register',
-    component: () => import('../views/Register.vue'),
-    meta: { hideTabBar: true }
   }
 ]
 
@@ -51,13 +40,24 @@ const router = createRouter({
   routes
 })
 
-// 路由守卫（鉴权，没有token跳登录）
+// 全局路由守卫
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('token')
-  if (to.meta.requiresAuth && !token) {
-    next('/login')
+  const userStore = useUserStore()
+  const hasToken = userStore.token
+
+  if (hasToken) {
+    if (to.path === '/login' || to.path === '/register') {
+      next('/home')
+    } else {
+      next()
+    }
   } else {
-    next()
+    if (to.meta.requiresAuth) {
+      alert('您还未登录，请先登录！')
+      next('/login')
+    } else {
+      next()
+    }
   }
 })
 
