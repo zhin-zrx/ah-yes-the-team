@@ -16,6 +16,11 @@ public record Result<T>(int code, String message, T data) {
         return new Result<>(ResultCode.SUCCESS.getCode(), SUCCESS_MESSAGE, data);
     }
 
+    /** 成功，自定义提示文案并携带数据 */
+    public static <T> Result<T> ok(String message, T data) {
+        return new Result<>(ResultCode.SUCCESS.getCode(), message, data);
+    }
+
     /** 成功但不返回数据 */
     public static Result<Void> ok() {
         return ok(null);

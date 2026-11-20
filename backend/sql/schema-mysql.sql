@@ -1,4 +1,4 @@
--- Right3 用户表（MySQL 8+）
+-- Right3 表结构（MySQL 8+）
 -- 本地开发默认用 H2，启动时自动执行 resources/db/schema-h2.sql；
 -- 需要连 MySQL 时，先手动执行本文件建表，再用 mysql profile 启动。
 
@@ -16,3 +16,44 @@ CREATE TABLE IF NOT EXISTS `t_user` (
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci COMMENT = '用户表';
+
+-- 打卡记录：一天一条，由 (user_id, check_date) 唯一索引兜底
+CREATE TABLE IF NOT EXISTS `t_check_in` (
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT UNSIGNED NOT NULL                COMMENT '打卡用户 id，对应 t_user.id',
+    `emotion_tag` VARCHAR(50)     DEFAULT NULL            COMMENT '情绪标签',
+    `content`     VARCHAR(500)    NOT NULL                COMMENT '打卡内容',
+    `check_date`  DATE            NOT NULL                COMMENT '打卡日期',
+    `created_at`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_checkin_user_date` (`user_id`, `check_date`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT = '打卡记录';
+
+-- 匿名音瓶：投递后进入随机池，捞取后 is_drawn 置 1
+CREATE TABLE IF NOT EXISTS `t_bottle` (
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT UNSIGNED NOT NULL                COMMENT '投递者 id，对应 t_user.id',
+    `content`     VARCHAR(1000)   NOT NULL                COMMENT '音瓶内容',
+    `emotion_tag` VARCHAR(50)     DEFAULT NULL            COMMENT '情绪标签',
+    `is_drawn`    TINYINT(1)      NOT NULL DEFAULT 0      COMMENT '是否已被捞取：1 是，0 否',
+    `created_at`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_bottle_draw` (`is_drawn`, `user_id`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT = '匿名音瓶';
+
+-- 音瓶回复：捞到瓶子的用户回复给原投递者
+CREATE TABLE IF NOT EXISTS `t_bottle_reply` (
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `bottle_id`   BIGINT UNSIGNED NOT NULL                COMMENT '被回复的音瓶 id',
+    `replier_id`  BIGINT UNSIGNED NOT NULL                COMMENT '回复者 id，对应 t_user.id',
+    `content`     VARCHAR(500)    NOT NULL                COMMENT '回复内容',
+    `created_at`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_reply_bottle` (`bottle_id`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT = '音瓶回复';
