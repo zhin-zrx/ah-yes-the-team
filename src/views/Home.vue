@@ -58,7 +58,7 @@
       </div>
     </section>
 
-    <!-- 功能入口 -->
+    <!-- 功能入口：覆盖当前所有子页面 -->
     <section class="quick-grid">
       <router-link to="/checkin" class="quick-card">
         <span class="quick-icon">📅</span>
@@ -68,17 +68,32 @@
       <router-link to="/bottle" class="quick-card">
         <span class="quick-icon">💌</span>
         <span class="quick-title">漂流音瓶</span>
-        <span class="quick-desc">投递或捞取心事</span>
+        <span class="quick-desc">写下心情，漂向有缘人</span>
+      </router-link>
+      <router-link to="/receive" class="quick-card">
+        <span class="quick-icon">🌊</span>
+        <span class="quick-title">接收音瓶</span>
+        <span class="quick-desc">捞起陌生人的心事</span>
       </router-link>
       <router-link to="/report" class="quick-card">
         <span class="quick-icon">📈</span>
         <span class="quick-title">情绪周报</span>
-        <span class="quick-desc">看看这一周</span>
+        <span class="quick-desc">看看本周情绪分布</span>
       </router-link>
       <router-link to="/review" class="quick-card">
         <span class="quick-icon">🧭</span>
         <span class="quick-title">打卡足迹</span>
         <span class="quick-desc">按时间收藏心情</span>
+      </router-link>
+      <router-link to="/replies" class="quick-card">
+        <span class="quick-icon">💬</span>
+        <span class="quick-title">我的回复</span>
+        <span class="quick-desc">查看收到的暖心回复</span>
+      </router-link>
+      <router-link to="/profile" class="quick-card quick-card--wide">
+        <span class="quick-icon">⚙️</span>
+        <span class="quick-title">个人资料</span>
+        <span class="quick-desc">昵称、头像与密码</span>
       </router-link>
     </section>
 
@@ -347,6 +362,9 @@ function handleLogout() {
 .quick-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-soft);
+}
+.quick-card--wide {
+  grid-column: span 2;
 }
 .quick-icon {
   margin-bottom: var(--space-1);
