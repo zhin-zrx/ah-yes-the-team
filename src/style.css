@@ -1,16 +1,6 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import './styles/variables.css'
 
+<<<<<<< HEAD
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -159,3 +149,29 @@ code {
 
 
 
+=======
+/* 全局基础样式。配色/圆角/阴影统一走 variables.css 的暖色变量，
+ * 这里只做最小化重置，不再保留 Vite 模板的默认样式。 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+button {
+  font-family: var(--font-family);
+}
+>>>>>>> 093aec14114295f081227a99bf456f967a78e733
