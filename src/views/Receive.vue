@@ -64,8 +64,7 @@ const isDrawing = ref(false)
 const isReplying = ref(false)
 const bottle = ref(null)
 
-// 情绪标签展示映射：与投递页的 8 个标签保持一致（id → 文案），
-// 另加 reply 用于展示「回信」型音瓶。
+// 情绪标签展示映射：与投递页的 8 个标签保持一致（id → 文案）
 const emotionMap = {
   happy: { label: '开心', emoji: '😄' },
   sad: { label: '难过', emoji: '😢' },
@@ -74,8 +73,7 @@ const emotionMap = {
   calm: { label: '平静', emoji: '😌' },
   excited: { label: '期待', emoji: '🤩' },
   lonely: { label: '孤独', emoji: '🥺' },
-  grateful: { label: '感恩', emoji: '🙏' },
-  reply: { label: '回信', emoji: '💌' }
+  grateful: { label: '感恩', emoji: '🙏' }
 }
 
 // 四个预制回复按钮（预制内容 + 表情）
