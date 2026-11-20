@@ -88,13 +88,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { submitCheckin } from '../api/checkin'
 import { EMOTIONS, getEmotion } from '../utils/emotions'
 import { currentUserId } from '../utils/user'
 import {
   getWeekDays,
   loadCheckins,
+  loadRemoteCheckins,
   saveCheckin,
   toDateKey
 } from '../utils/checkin'
@@ -112,6 +113,15 @@ const selectedEmotion = ref('')
 const content = ref('')
 const isSubmitting = ref(false)
 const history = ref(loadCheckins(userId.value))
+
+// 进页面先拉成员 3 的打卡列表；接口不可用时继续用本地缓存，页面不白屏
+onMounted(async () => {
+  try {
+    history.value = await loadRemoteCheckins(userId.value)
+  } catch (error) {
+    console.warn('拉取打卡记录失败，先用本地缓存：', error)
+  }
+})
 
 const now = new Date()
 const weekNames = ['日', '一', '二', '三', '四', '五', '六']
@@ -166,12 +176,11 @@ async function handleSubmit() {
 
   isSubmitting.value = true
   try {
-    // 新后端（wx 分支）字段是 emotionTag 且 content 必填；旧的 Map 接口不限字段，
-    // 这里一并带上 userId，保证两版后端都能联调。
+    // 字段与后端 CheckInRequest 对齐：emotion 情绪标签 id，content 必填文字
+    // 身份由 token 解析，不再传 userId；后端也做了当天防重
     const contentText = content.value.trim() || '今天只贴了一张心情贴纸'
     const res = await submitCheckin({
-      userId: userId.value,
-      emotionTag: selectedEmotion.value,
+      emotion: selectedEmotion.value,
       content: contentText
     })
 
@@ -180,7 +189,7 @@ async function handleSubmit() {
       return
     }
 
-    // 后端历史接口合入 master 前，成功的打卡同时写进本地，供周报和历史页聚合
+    // 本地缓存同步一份，周报/足迹页断网时也能用；服务端仍是权威数据
     history.value = saveCheckin(userId.value, {
       date: toDateKey(),
       emotion: selectedEmotion.value,
@@ -193,7 +202,8 @@ async function handleSubmit() {
     showToast('今天的心情已经贴好啦 ✨')
   } catch (error) {
     console.error('打卡接口报错：', error)
-    showToast('打卡失败，请检查网络后再试')
+    // 重复打卡等业务错误后端会返回 400 + 提示文案，优先展示服务端消息
+    showToast(error.response?.data?.message || '打卡失败，请检查网络后再试')
   } finally {
     isSubmitting.value = false
   }

@@ -37,18 +37,28 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getEmotion } from '../utils/emotions'
-import { loadCheckins, toDateKey } from '../utils/checkin'
+import { loadCheckins, loadRemoteCheckins, toDateKey } from '../utils/checkin'
 import { currentUserId } from '../utils/user'
 
 const userId = computed(() => currentUserId())
 
 const todayKey = toDateKey()
 
-// 与周报同一份数据源：打卡成功时写入本地的记录
+// 数据源：成员 3 的后端 GET /api/checkin/list，失败时退回本地缓存
+const rawRecords = ref(loadCheckins(userId.value))
+
+onMounted(async () => {
+  try {
+    rawRecords.value = await loadRemoteCheckins(userId.value)
+  } catch (error) {
+    console.warn('拉取打卡记录失败，先用本地缓存：', error)
+  }
+})
+
 const records = computed(() =>
-  loadCheckins(userId.value)
+  rawRecords.value
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date))
     .map(item => {

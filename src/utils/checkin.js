@@ -1,11 +1,12 @@
 import { getEmotion } from './emotions'
+import { getCheckinList } from '../api/checkin'
 
 /**
- * 打卡记录的本地缓存。
+ * 打卡记录的缓存与聚合。
  *
- * 后端（master）目前只有提交接口 POST /api/checkin/submit，历史查询接口还在
- * wx 分支（GET /api/checkin/list），合入前先把成功的打卡落到 localStorage。
- * 接口合入后，把 loadCheckins 换成接口请求即可，页面不用改。
+ * 数据源优先用成员 3 的后端接口 GET /api/checkin/list；网络失败时退回
+ * localStorage，保证断网也能看到历史。接口返回的 checkDate 在写入缓存前
+ * 统一成页面使用的 date 字段，页面只认 date / emotion / content。
  */
 const STORAGE_PREFIX = 'emotion-checkins:'
 
@@ -36,6 +37,54 @@ export function saveCheckin(userId, record) {
 
 export function hasCheckedInToday(userId) {
   return loadCheckins(userId).some(item => item.date === toDateKey())
+}
+
+/**
+ * 把后端 CheckInVO（{ id, emotion, content, checkDate }）转成页面统一格式。
+ * 同时兼容本地旧缓存里的 { date, emotion, content }，缺少日期的记录直接丢弃。
+ */
+export function normalizeCheckin(record) {
+  if (!record) return null
+  const date = record.checkDate || record.date
+  if (!date) return null
+  return {
+    id: record.id,
+    date: String(date).slice(0, 10), // LocalDate 可能带时间部分，只取 YYYY-MM-DD
+    emotion: record.emotion || record.emotionTag || '',
+    content: record.content || '',
+    createdAt: record.createdAt || ''
+  }
+}
+
+// 用服务端数据覆盖本地缓存（同一天以服务端为准，服务端没有的本地记录保留）
+export function mergeCheckins(localRecords, remoteRecords) {
+  const byDate = new Map()
+  for (const item of localRecords || []) {
+    if (item?.date) byDate.set(item.date, item)
+  }
+  for (const item of remoteRecords || []) {
+    if (item?.date) byDate.set(item.date, item)
+  }
+  return [...byDate.values()]
+}
+
+export function replaceCheckins(userId, records) {
+  const list = (records || []).map(normalizeCheckin).filter(Boolean)
+  localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(list))
+  return list
+}
+
+/**
+ * 拉取当前用户的打卡记录：后端成功就用后端（并把合并结果写回本地），
+ * 失败时抛错，由页面决定是否继续用本地缓存。
+ */
+export async function loadRemoteCheckins(userId) {
+  const res = await getCheckinList()
+  if (res.code !== 200) {
+    throw new Error(res.message || '获取打卡记录失败')
+  }
+  const remote = (res.data || []).map(normalizeCheckin).filter(Boolean)
+  return replaceCheckins(userId, mergeCheckins(loadCheckins(userId), remote))
 }
 
 /**

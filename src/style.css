@@ -1,4 +1,4 @@
-@import './styles/variables.css'
+@import './styles/variables.css';
 
 /* 全局基础样式。配色/圆角/阴影统一走 variables.css 的暖色变量，
  * 这里只做最小化重置，不再保留 Vite 模板的默认样式。 */

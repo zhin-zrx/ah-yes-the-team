@@ -120,13 +120,14 @@ import {
   getWeekDays,
   getWeekRangeLabel,
   loadCheckins,
+  loadRemoteCheckins,
   summarizeByEmotion
 } from '../utils/checkin'
 
 // 登录用户 id 优先，登录接口未返回 user 时从 token 的 sub 兜底
 const userId = computed(() => currentUserId())
 
-// 后端暂无历史接口，数据来自打卡成功时写入本地的记录（见 utils/checkin.js）
+// 数据源：成员 3 的后端 GET /api/checkin/list，失败时退回本地缓存
 const allCheckins = ref(loadCheckins(userId.value))
 const weekKeys = getWeekDays().map(day => day.key)
 const weekRangeLabel = getWeekRangeLabel()
@@ -230,10 +231,18 @@ function handleResize() {
   chart?.resize()
 }
 
-onMounted(() => {
+onMounted(async () => {
   chart = echarts.init(chartRef.value)
   renderChart()
   window.addEventListener('resize', handleResize)
+
+  // 拉到服务端记录后重绘一次，保证周报和打卡页看到的是同一份数据
+  try {
+    allCheckins.value = await loadRemoteCheckins(userId.value)
+    renderChart()
+  } catch (error) {
+    console.warn('拉取打卡记录失败，先用本地缓存：', error)
+  }
 })
 
 onBeforeUnmount(() => {
