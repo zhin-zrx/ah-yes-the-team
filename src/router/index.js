@@ -49,6 +49,18 @@ const routes = [
     name: 'Review',
     component: () => import('../views/Review.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/replies',
+    name: 'MyReplies',
+    component: () => import('../views/MyReplies.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/profile',
+    name: 'Profile',
+    component: () => import('../views/Profile.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 

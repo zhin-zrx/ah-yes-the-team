@@ -9,3 +9,12 @@ export function dropBottle(data) {
     data
   })
 }
+
+// 查看自己投递的音瓶收到的回复
+// 后端接口：GET /api/bottles/replies，返回 [{ bottleId, content, createdAt }]
+export function listMyReplies() {
+  return request({
+    url: '/bottles/replies',
+    method: 'get'
+  })
+}
