@@ -1,4 +1,4 @@
-import request from './request'
+import request from '@/utils/request'
 
 // 登录：成功返回 { code, message, data: { token, tokenType, expiresIn, user } }
 export function login(data) {

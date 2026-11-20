@@ -50,19 +50,28 @@
         {{ isSubmitting ? '投递中…' : '投进大海' }}
       </button>
     </section>
+
+    <HealingModal
+      v-model="showHealing"
+      title="音瓶已投进大海 🌊"
+      :message="healingMessage"
+      icon="💌"
+      confirm-text="好，继续漂流"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { dropBottle } from '../api/bottle'
-import { useUserStore } from '../stores/user'
+import HealingModal from '../components/HealingModal.vue'
 
 // 单条音瓶最多字数，产品定稿后可在这里改
 const MAX_LEN = 200
 
-const userStore = useUserStore()
 const isSubmitting = ref(false)
+const showHealing = ref(false)
+const healingMessage = ref('')
 
 // 情绪标签：单选，value 存 id，后端按字符串原样存储
 const emotionTags = [
@@ -84,12 +93,6 @@ const form = reactive({
 // 剩余可输入字数
 const remaining = computed(() => MAX_LEN - form.content.length)
 
-// 后端 /member3 接口是白名单，只按字符串 userId 区分，这里用登录信息兜底
-const userId = computed(() => {
-  const info = userStore.userInfo || {}
-  return String(info.id ?? info.username ?? 'guest')
-})
-
 // 单选逻辑：点同一个取消，点另一个切换
 function toggleEmotion(id) {
   form.emotion = form.emotion === id ? '' : id
@@ -109,13 +112,13 @@ async function handleSubmit() {
   isSubmitting.value = true
   try {
     const res = await dropBottle({
-      userId: userId.value,
       content,
       emotion: form.emotion
     })
     // 统一响应格式 { code, message, data }
     if (res.code === 200) {
-      alert(res.message || '投递成功')
+      healingMessage.value = (res.message || '你的心事已随瓶子漂向远方～') + '\n愿它遇见一个愿意倾听的人 🌿'
+      showHealing.value = true
       form.content = ''
       form.emotion = ''
     } else {

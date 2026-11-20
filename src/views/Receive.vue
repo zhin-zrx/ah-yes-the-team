@@ -59,15 +59,12 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { drawBottle, replyBottle } from '../api/receive'
-import { useUserStore } from '../stores/user'
 
-const userStore = useUserStore()
 const isDrawing = ref(false)
 const isReplying = ref(false)
 const bottle = ref(null)
 
-// 情绪标签展示映射：与投递页的 8 个标签保持一致（id → 文案），
-// 另加 reply 用于展示「回信」型音瓶。
+// 情绪标签展示映射：与投递页的 8 个标签保持一致（id → 文案）
 const emotionMap = {
   happy: { label: '开心', emoji: '😄' },
   sad: { label: '难过', emoji: '😢' },
@@ -76,8 +73,7 @@ const emotionMap = {
   calm: { label: '平静', emoji: '😌' },
   excited: { label: '期待', emoji: '🤩' },
   lonely: { label: '孤独', emoji: '🥺' },
-  grateful: { label: '感恩', emoji: '🙏' },
-  reply: { label: '回信', emoji: '💌' }
+  grateful: { label: '感恩', emoji: '🙏' }
 }
 
 // 四个预制回复按钮（预制内容 + 表情）
@@ -88,12 +84,6 @@ const presetReplies = [
   { id: 'listen', emoji: '🌿', text: '谢谢你愿意说出来，我在听' }
 ]
 
-// 后端 /member3 接口是白名单，只按字符串 userId 区分，这里用登录信息兜底
-const userId = computed(() => {
-  const info = userStore.userInfo || {}
-  return String(info.id ?? info.username ?? 'guest')
-})
-
 // 把收到的音瓶 emotion id 映射成展示文案，未知 id 兜底为「心情」
 const bottleEmotion = computed(() => {
   return emotionMap[bottle.value?.emotion] || { label: bottle.value?.emotion || '心情', emoji: '💌' }
@@ -102,7 +92,7 @@ const bottleEmotion = computed(() => {
 async function handleDraw() {
   isDrawing.value = true
   try {
-    const res = await drawBottle(userId.value)
+    const res = await drawBottle()
     // 统一响应格式 { code, message, data }
     if (res.code === 200) {
       bottle.value = res.data
@@ -123,10 +113,8 @@ async function handleReply(reply) {
   isReplying.value = true
   try {
     const res = await replyBottle({
-      userId: userId.value,
-      content: reply.text,
-      emotion: 'reply',
-      replyTo: bottle.value?.id || null
+      bottleId: bottle.value?.id,
+      content: reply.text
     })
     if (res.code === 200) {
       alert('已回投，谢谢你传递温暖 🌱')
