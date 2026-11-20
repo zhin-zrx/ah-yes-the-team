@@ -16,7 +16,7 @@
     </div>
 
     <div class="textarea-wrap">
-      <h3>记录此刻感受（选填）</h3>
+      <h3>记录此刻感受</h3>
       <textarea
         v-model="content"
         placeholder="写下今天的心情..."
@@ -41,8 +41,7 @@
 <script setup>
 import { ref } from 'vue'
 // import TabBar from '@/components/TabBar.vue'
-// 改用相对路径，和auth.js同一个request
-import request from '../api/request'
+import request from '@/utils/request'
 import HealingModal from '../components/HealingModal.vue'
 
 const mood = ref('')
@@ -64,14 +63,18 @@ const handleSubmit = async () => {
     alert('请先选择今天的心情！')
     return
   }
+  if (!content.value.trim()) {
+    alert('请写下此刻的感受～')
+    return
+  }
   try {
     loading.value = true
     const res = await request({
       url: '/checkin/submit',
       method: 'post',
       data: {
-        mood: mood.value,
-        content: content.value
+        emotion: mood.value,
+        content: content.value.trim()
       }
     })
     healingMessage.value = '今天也有好好照顾自己的情绪，真棒～\n明天也来和自己待一会儿吧 🌼'
