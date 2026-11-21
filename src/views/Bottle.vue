@@ -16,7 +16,7 @@
           class="textarea"
           :maxlength="MAX_LEN"
           rows="5"
-          placeholder="写下此刻的心情，最多 {{ MAX_LEN }} 字…"
+          :placeholder="`写下此刻的心情，最多 ${MAX_LEN} 字…`"
         ></textarea>
         <div class="counter" :class="{ 'counter--full': remaining === 0 }">
           还能输入 {{ remaining }} 字
