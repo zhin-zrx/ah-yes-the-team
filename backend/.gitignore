@@ -18,3 +18,6 @@ Thumbs.db
 
 ### Logs ###
 *.log
+
+### 打包时前端 dist 复制到这里，不提交 ###
+src/main/resources/static/

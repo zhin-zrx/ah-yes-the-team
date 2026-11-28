@@ -1,0 +1,10 @@
+.git
+.github
+.workflow
+.vscode
+node_modules
+dist
+backend/target
+backend/src/main/resources/static
+deploy/app.jar
+**/*.log
